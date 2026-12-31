@@ -21,7 +21,7 @@ export function ToastContainer() {
               initial={{ opacity: 0, y: 12, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 8, scale: 0.96 }}
-              className="pointer-events-auto flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-panel text-xs font-medium"
+              className="pointer-events-auto flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-[var(--bg-glass)] backdrop-blur-2xl border border-[var(--border-strong)] shadow-panel text-xs font-semibold"
             >
               <Icon
                 className={`w-3.5 h-3.5 ${

@@ -38,15 +38,24 @@ export const CATEGORY_META: Record<
   string,
   { label: string; color: string; bg: string }
 > = {
-  academics: { label: 'Academics', color: '#70E7F5', bg: 'rgba(112,231,245,0.12)' },
-  college: { label: 'College', color: '#6BC2F5', bg: 'rgba(107,194,245,0.12)' },
-  deep_work: { label: 'Deep Work', color: '#9B8CFF', bg: 'rgba(155,140,255,0.12)' },
-  exercise: { label: 'Exercise', color: '#8FE0B2', bg: 'rgba(143,224,178,0.12)' },
-  gaming: { label: 'Gaming', color: '#E9B875', bg: 'rgba(233,184,117,0.12)' },
-  entertainment: { label: 'Entertainment', color: '#C8A2F5', bg: 'rgba(200,162,245,0.12)' },
-  social: { label: 'Social', color: '#F2A7C3', bg: 'rgba(242,167,195,0.12)' },
-  personal: { label: 'Personal', color: '#A0B0C8', bg: 'rgba(160,176,200,0.12)' },
-  sleep: { label: 'Sleep', color: '#6E7FE8', bg: 'rgba(110,127,232,0.12)' },
-  travel: { label: 'Travel', color: '#929BAA', bg: 'rgba(146,155,170,0.12)' },
-  other: { label: 'Other', color: '#647082', bg: 'rgba(100,112,130,0.12)' },
+  academics: { label: 'Academics', color: '#00F0FF', bg: 'rgba(0,240,255,0.14)' },
+  college: { label: 'College', color: '#38BDF8', bg: 'rgba(56,189,248,0.14)' },
+  deep_work: { label: 'Deep Work', color: '#A855F7', bg: 'rgba(168,85,247,0.16)' },
+  exercise: { label: 'Exercise', color: '#34D399', bg: 'rgba(52,211,153,0.15)' },
+  gaming: { label: 'Gaming', color: '#FBBF24', bg: 'rgba(251,191,36,0.15)' },
+  entertainment: { label: 'Entertainment', color: '#C084FC', bg: 'rgba(192,132,252,0.15)' },
+  social: { label: 'Social', color: '#FB7185', bg: 'rgba(251,113,133,0.15)' },
+  personal: { label: 'Personal', color: '#CBD5E1', bg: 'rgba(203,213,225,0.12)' },
+  sleep: { label: 'Sleep', color: '#818CF8', bg: 'rgba(129,140,248,0.15)' },
+  travel: { label: 'Travel', color: '#94A3B8', bg: 'rgba(148,163,184,0.12)' },
+  other: { label: 'Other', color: '#64748B', bg: 'rgba(100,112,130,0.12)' },
+};
+
+export const CHART_TOOLTIP_STYLE = {
+  backgroundColor: 'rgba(11, 13, 23, 0.94)',
+  border: '1px solid rgba(255, 255, 255, 0.16)',
+  borderRadius: 16,
+  fontSize: 12,
+  color: '#ffffff',
+  backdropFilter: 'blur(12px)',
 };

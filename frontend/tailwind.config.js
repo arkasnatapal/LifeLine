@@ -5,16 +5,17 @@ export default {
   theme: {
     extend: {
       colors: {
-        void: '#05060A',
-        obsidian: '#0B0E17',
-        surface: '#111624',
-        elevated: '#171E30',
+        void: '#030408',
+        obsidian: '#0B0D17',
+        surface: '#101424',
+        elevated: '#161C30',
         cyan: {
           DEFAULT: '#00F0FF',
           soft: 'rgba(0, 240, 255, 0.14)',
         },
         violet: {
           DEFAULT: '#A855F7',
+          deep: '#7C3AED',
           soft: 'rgba(168, 85, 247, 0.16)',
         },
         mint: {
@@ -28,27 +29,32 @@ export default {
         rose: {
           DEFAULT: '#FB7185',
         },
+        sky: {
+          DEFAULT: '#38BDF8',
+        },
         ink: {
           primary: '#F8FAFC',
           secondary: '#94A3B8',
           muted: '#64748B',
         },
         border: {
-          subtle: 'rgba(255, 255, 255, 0.09)',
-          strong: 'rgba(255, 255, 255, 0.18)',
+          subtle: 'rgba(255, 255, 255, 0.12)',
+          strong: 'rgba(255, 255, 255, 0.24)',
         },
       },
       fontFamily: {
         sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
-        display: ['"Space Grotesk"', '"Plus Jakarta Sans"', 'sans-serif'],
+        display: ['"Bricolage Grotesque"', '"Space Grotesk"', 'sans-serif'],
         hero: ['"Bricolage Grotesque"', 'sans-serif'],
+        serif: ['"Instrument Serif"', 'Georgia', 'serif'],
         mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
       },
       boxShadow: {
-        glass: '0 12px 40px rgba(0, 0, 0, 0.48)',
-        panel: '0 20px 60px rgba(0, 0, 0, 0.65)',
+        glass: '0 20px 50px rgba(0, 0, 0, 0.55)',
+        panel: '0 28px 80px rgba(0, 0, 0, 0.72)',
         'glow-cyan': '0 0 36px rgba(0, 240, 255, 0.28)',
         'glow-violet': '0 0 40px rgba(168, 85, 247, 0.26)',
+        'glow-mint': '0 0 32px rgba(52, 211, 153, 0.24)',
       },
     },
   },

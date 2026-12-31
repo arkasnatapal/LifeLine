@@ -61,10 +61,10 @@ export function TurnstileWidget({ onVerify, onExpire }: TurnstileWidgetProps) {
 
   if (!SITE_KEY) {
     return (
-      <div className="p-3 rounded-xl bg-amber/10 border border-amber/25 flex items-start gap-2.5 text-xs text-ink-secondary">
+      <div className="p-3.5 rounded-2xl bg-amber/10 border border-amber/25 flex items-start gap-2.5 text-xs text-[var(--text-secondary)]">
         <ShieldAlert className="w-4 h-4 text-amber shrink-0 mt-0.5" />
         <div>
-          <div className="font-medium text-ink-primary">Cloudflare Turnstile not configured</div>
+          <div className="font-semibold text-[var(--text-primary)]">Cloudflare Turnstile not configured</div>
           <p className="mt-0.5 text-[11px] leading-relaxed">
             Set <code className="font-mono text-cyan">VITE_TURNSTILE_SITE_KEY</code> and{' '}
             <code className="font-mono text-cyan">TURNSTILE_SECRET_KEY</code> in <code className="font-mono">.env</code> to enable live bot verification.
@@ -76,7 +76,7 @@ export function TurnstileWidget({ onVerify, onExpire }: TurnstileWidgetProps) {
 
   return (
     <div className="space-y-1.5">
-      <div className="flex items-center gap-1.5 text-[11px] font-mono text-ink-muted">
+      <div className="flex items-center gap-1.5 text-[11px] font-mono text-[var(--text-muted)]">
         <ShieldCheck className="w-3.5 h-3.5 text-mint" />
         <span>Protected by Cloudflare Turnstile</span>
       </div>

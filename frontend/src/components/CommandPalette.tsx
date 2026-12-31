@@ -59,84 +59,88 @@ export function CommandPalette() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-start justify-center pt-[14vh] px-4 bg-black/65 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-start justify-center pt-[14vh] px-4 bg-black/70 backdrop-blur-md"
           onClick={() => setCommandOpen(false)}
         >
           <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: -8 }}
+            initial={{ opacity: 0, scale: 0.96, y: -10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: -8 }}
-            transition={{ duration: 0.16 }}
+            exit={{ opacity: 0, scale: 0.96, y: -10 }}
+            transition={{ duration: 0.18 }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg lifeline-card shadow-panel overflow-hidden"
+            className="w-full max-w-lg lifeline-glass shadow-panel overflow-hidden"
           >
-            <div className="flex items-center gap-3 px-4 py-3.5 border-b border-[var(--border-subtle)]">
-              <Search className="w-4 h-4 text-[var(--text-muted)]" />
+            <div className="flex items-center gap-3 px-5 py-4 border-b border-[var(--border-subtle)]">
+              <Search className="w-4 h-4 text-cyan" />
               <input
                 autoFocus
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={(e) => e.key === 'Escape' && setCommandOpen(false)}
-                placeholder="Jump to a workspace or run an action…"
+                placeholder="Jump to a space or run an action…"
                 className="flex-1 bg-transparent outline-none text-sm placeholder:text-[var(--text-muted)]"
               />
-              <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/5 text-[var(--text-muted)]">
+              <kbd className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/[0.07] text-[var(--text-muted)]">
                 ESC
               </kbd>
             </div>
 
-            <div className="max-h-80 overflow-y-auto p-2 space-y-3">
+            <div className="max-h-80 overflow-y-auto p-3 space-y-4">
               {filteredActions.length > 0 && (
                 <div>
-                  <div className="px-2.5 py-1 text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+                  <div className="px-3 py-1 text-[10px] font-mono uppercase tracking-[0.18em] text-cyan">
                     Quick Actions
                   </div>
-                  {filteredActions.map((a) => {
-                    const Icon = a.icon;
-                    return (
-                      <button
-                        key={a.id}
-                        onClick={() => {
-                          a.run();
-                          setCommandOpen(false);
-                        }}
-                        className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm hover:bg-white/[0.06] text-left transition-colors"
-                      >
-                        <Icon className="w-4 h-4 text-cyan" />
-                        <span>{a.label}</span>
-                      </button>
-                    );
-                  })}
+                  <div className="space-y-1 mt-1">
+                    {filteredActions.map((a) => {
+                      const Icon = a.icon;
+                      return (
+                        <button
+                          key={a.id}
+                          onClick={() => {
+                            a.run();
+                            setCommandOpen(false);
+                          }}
+                          className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm hover:bg-white/[0.07] text-left transition-colors"
+                        >
+                          <Icon className="w-4 h-4 text-cyan" />
+                          <span>{a.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
 
               {filteredRoutes.length > 0 && (
                 <div>
-                  <div className="px-2.5 py-1 text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
-                    Pages
+                  <div className="px-3 py-1 text-[10px] font-mono uppercase tracking-[0.18em] text-[var(--text-muted)]">
+                    Spaces
                   </div>
-                  {filteredRoutes.map((r) => {
-                    const Icon = r.icon;
-                    return (
-                      <button
-                        key={r.id}
-                        onClick={() => {
-                          setActiveRoute(r.id);
-                          setCommandOpen(false);
-                        }}
-                        className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/[0.05] text-left transition-colors"
-                      >
-                        <Icon className="w-4 h-4" />
-                        <span>{r.label}</span>
-                      </button>
-                    );
-                  })}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 mt-1">
+                    {filteredRoutes.map((r) => {
+                      const Icon = r.icon;
+                      return (
+                        <button
+                          key={r.id}
+                          onClick={() => {
+                            setActiveRoute(r.id);
+                            setCommandOpen(false);
+                          }}
+                          className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/[0.06] text-left transition-colors"
+                        >
+                          <Icon className="w-4 h-4" />
+                          <span>{r.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
 
               {filteredActions.length === 0 && filteredRoutes.length === 0 && (
                 <div className="py-8 text-center text-sm text-[var(--text-muted)]">
-                  No matching pages or actions.
+                  No matching spaces or actions.
                 </div>
               )}
             </div>

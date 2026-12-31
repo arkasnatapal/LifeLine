@@ -95,24 +95,35 @@ export function QuickCaptureModal() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-black/65 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-black/70 backdrop-blur-md"
           onClick={close}
         >
           <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 10 }}
+            initial={{ opacity: 0, scale: 0.96, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 10 }}
+            exit={{ opacity: 0, scale: 0.96, y: 12 }}
+            transition={{ duration: 0.18 }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md lifeline-card p-5 shadow-panel"
+            className="w-full max-w-md lifeline-glass p-6 shadow-panel"
           >
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="font-display font-semibold text-base">Quick Capture</h2>
-              <button onClick={close} className="p-1.5 rounded-lg hover:bg-white/5">
+            <div className="flex items-center justify-between mb-5">
+              <div>
+                <div className="text-[10px] font-mono uppercase tracking-[0.18em] text-cyan">
+                  Instant Log
+                </div>
+                <h2 className="font-hero font-extrabold text-xl">
+                  Quick <span className="font-editorial text-[1.12em]">capture</span>
+                </h2>
+              </div>
+              <button
+                onClick={close}
+                className="p-2 rounded-full border border-[var(--border-subtle)] hover:bg-white/[0.06]"
+              >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="flex gap-1.5 p-1 rounded-xl bg-white/[0.04] mb-4 overflow-x-auto">
+            <div className="flex gap-1.5 p-1 rounded-full bg-white/[0.04] border border-[var(--border-subtle)] mb-5 overflow-x-auto">
               {(
                 [
                   ['activity', 'Activity'],
@@ -126,9 +137,9 @@ export function QuickCaptureModal() {
                   key={id}
                   type="button"
                   onClick={() => setTab(id)}
-                  className={`flex-1 px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
+                  className={`flex-1 px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
                     tab === id
-                      ? 'bg-cyan/15 text-cyan'
+                      ? 'bg-[var(--cta-bg)] text-[var(--cta-fg)] shadow-sm'
                       : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
@@ -137,10 +148,10 @@ export function QuickCaptureModal() {
               ))}
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-3.5">
+            <form onSubmit={handleSubmit} className="space-y-4">
               {(tab === 'activity' || tab === 'meal' || tab === 'task') && (
                 <div>
-                  <label className="text-xs text-[var(--text-secondary)] mb-1 block">Title</label>
+                  <label className="text-xs text-[var(--text-secondary)] mb-1.5 block">Title</label>
                   <input
                     required
                     value={title}
@@ -157,16 +168,16 @@ export function QuickCaptureModal() {
                 <>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="text-xs text-[var(--text-secondary)] mb-1 block">Start</label>
+                      <label className="text-xs text-[var(--text-secondary)] mb-1.5 block">Start</label>
                       <input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} className="lifeline-input" />
                     </div>
                     <div>
-                      <label className="text-xs text-[var(--text-secondary)] mb-1 block">End</label>
+                      <label className="text-xs text-[var(--text-secondary)] mb-1.5 block">End</label>
                       <input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} className="lifeline-input" />
                     </div>
                   </div>
                   <div>
-                    <label className="text-xs text-[var(--text-secondary)] mb-1 block">Category</label>
+                    <label className="text-xs text-[var(--text-secondary)] mb-1.5 block">Category</label>
                     <select value={category} onChange={(e) => setCategory(e.target.value as ActivityCategory)} className="lifeline-input">
                       <option value="academics">Academics</option>
                       <option value="college">College</option>
@@ -184,7 +195,7 @@ export function QuickCaptureModal() {
               {tab === 'meal' && (
                 <div className="grid grid-cols-3 gap-2.5">
                   <div>
-                    <label className="text-xs text-[var(--text-secondary)] mb-1 block">Type</label>
+                    <label className="text-xs text-[var(--text-secondary)] mb-1.5 block">Type</label>
                     <select value={mealType} onChange={(e) => setMealType(e.target.value as typeof mealType)} className="lifeline-input">
                       <option value="breakfast">Breakfast</option>
                       <option value="lunch">Lunch</option>
@@ -193,26 +204,26 @@ export function QuickCaptureModal() {
                     </select>
                   </div>
                   <div>
-                    <label className="text-xs text-[var(--text-secondary)] mb-1 block">kcal</label>
+                    <label className="text-xs text-[var(--text-secondary)] mb-1.5 block">kcal</label>
                     <input type="number" value={calories} onChange={(e) => setCalories(e.target.value)} className="lifeline-input" />
                   </div>
                   <div>
-                    <label className="text-xs text-[var(--text-secondary)] mb-1 block">Protein (g)</label>
+                    <label className="text-xs text-[var(--text-secondary)] mb-1.5 block">Protein (g)</label>
                     <input type="number" value={protein} onChange={(e) => setProtein(e.target.value)} className="lifeline-input" />
                   </div>
                 </div>
               )}
 
               {tab === 'water' && (
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-3 gap-2.5">
                   {[250, 500, 750].map((v) => (
                     <button
                       type="button"
                       key={v}
                       onClick={() => setWaterMl(v)}
-                      className={`py-3 rounded-xl text-sm font-mono border transition-colors ${
+                      className={`py-3.5 rounded-2xl text-sm font-mono border transition-all ${
                         waterMl === v
-                          ? 'bg-cyan/15 border-cyan/40 text-cyan'
+                          ? 'bg-cyan/15 border-cyan/50 text-cyan shadow-[0_0_20px_rgba(0,240,255,0.16)]'
                           : 'border-[var(--border-subtle)] bg-white/[0.03]'
                       }`}
                     >
@@ -223,20 +234,20 @@ export function QuickCaptureModal() {
               )}
 
               {tab === 'checkin' && (
-                <div className="space-y-3">
+                <div className="space-y-3.5">
                   <div>
-                    <div className="flex justify-between text-xs mb-1">
+                    <div className="flex justify-between text-xs mb-1.5">
                       <span className="text-[var(--text-secondary)]">Mood</span>
                       <span className="font-mono text-cyan">{mood}/10</span>
                     </div>
-                    <input type="range" min={1} max={10} value={mood} onChange={(e) => setMood(Number(e.target.value))} className="w-full accent-[#70E7F5]" />
+                    <input type="range" min={1} max={10} value={mood} onChange={(e) => setMood(Number(e.target.value))} className="w-full accent-[#00F0FF]" />
                   </div>
                   <div>
-                    <div className="flex justify-between text-xs mb-1">
+                    <div className="flex justify-between text-xs mb-1.5">
                       <span className="text-[var(--text-secondary)]">Energy</span>
                       <span className="font-mono text-mint">{energy}/10</span>
                     </div>
-                    <input type="range" min={1} max={10} value={energy} onChange={(e) => setEnergy(Number(e.target.value))} className="w-full accent-[#8FE0B2]" />
+                    <input type="range" min={1} max={10} value={energy} onChange={(e) => setEnergy(Number(e.target.value))} className="w-full accent-[#34D399]" />
                   </div>
                   <input
                     value={note}
@@ -247,8 +258,8 @@ export function QuickCaptureModal() {
                 </div>
               )}
 
-              <div className="flex justify-end gap-2 pt-2">
-                <button type="button" onClick={close} className="px-4 py-2 rounded-xl text-sm text-[var(--text-secondary)] hover:bg-white/5">
+              <div className="flex justify-end gap-2.5 pt-2">
+                <button type="button" onClick={close} className="lifeline-btn-ghost">
                   Cancel
                 </button>
                 <button type="submit" className="lifeline-btn-primary">

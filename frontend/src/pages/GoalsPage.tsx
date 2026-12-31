@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { CheckCircle2, Plus } from 'lucide-react';
 import { useLifeline } from '@/store/LifelineContext';
 import type { Goal } from '@/types/lifeline';
+import { PageHero } from '@/components/LifelinePrimitives';
 
 export function GoalsPage() {
   const { state, addGoal, toggleMilestone, toggleTaskComplete } = useLifeline();
@@ -28,7 +29,14 @@ export function GoalsPage() {
 
   return (
     <div className="space-y-6">
-      <form onSubmit={handleAdd} className="lifeline-card p-5 flex flex-col md:flex-row gap-3">
+      <PageHero
+        eyebrow="Horizon · Big Plans in Small Steps"
+        lead="Goals &"
+        accent="milestones."
+        description="Break long-term ambitions into calm milestones and actionable daily blocks."
+      />
+
+      <form onSubmit={handleAdd} className="lifeline-glass p-5 flex flex-col md:flex-row gap-3">
         <input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="New goal title…" className="lifeline-input flex-1" />
         <select value={domain} onChange={(e) => setDomain(e.target.value as Goal['domain'])} className="lifeline-input md:w-36">
           <option value="academics">Academics</option>
@@ -50,35 +58,38 @@ export function GoalsPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {state.goals.map((g) => (
-          <div key={g.id} className="lifeline-card p-5 space-y-4">
+          <div key={g.id} className="lifeline-card p-6 space-y-4">
             <div>
-              <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
-                <span className="text-cyan">{g.domain}</span>
-                <span>{g.horizon.replace('_', ' ')}</span>
+              <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.16em]">
+                <span className="px-2.5 py-0.5 rounded-full bg-cyan/12 text-cyan border border-cyan/25">{g.domain}</span>
+                <span className="text-[var(--text-muted)]">{g.horizon.replace('_', ' ')}</span>
               </div>
-              <h3 className="font-display font-semibold text-base mt-1.5">{g.title}</h3>
-              <p className="text-xs text-[var(--text-secondary)] mt-1">{g.description}</p>
+              <h3 className="font-hero font-bold text-lg mt-2.5 leading-snug">{g.title}</h3>
+              <p className="text-xs text-[var(--text-secondary)] mt-1 leading-relaxed">{g.description}</p>
             </div>
 
             <div>
-              <div className="flex justify-between text-xs font-mono mb-1.5">
+              <div className="flex justify-between text-xs font-mono mb-1.5 tabular-nums">
                 <span className="text-[var(--text-muted)]">Target {g.targetDate}</span>
-                <span className="text-mint">{g.progressPct}%</span>
+                <span className="text-mint font-semibold">{g.progressPct}%</span>
               </div>
-              <div className="h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
-                <div className="h-full bg-gradient-to-r from-cyan to-mint rounded-full" style={{ width: `${g.progressPct}%` }} />
+              <div className="h-2 rounded-full bg-white/[0.07] overflow-hidden">
+                <div
+                  className="h-full bg-gradient-to-r from-cyan via-violet to-mint rounded-full transition-all duration-500"
+                  style={{ width: `${g.progressPct}%` }}
+                />
               </div>
             </div>
 
             {g.milestones.length > 0 && (
-              <div className="space-y-1.5 pt-2 border-t border-[var(--border-subtle)]">
+              <div className="space-y-2 pt-3 border-t border-[var(--border-subtle)]">
                 {g.milestones.map((ms) => (
                   <button
                     key={ms.id}
                     onClick={() => toggleMilestone(g.id, ms.id)}
-                    className="w-full flex items-center gap-2 text-xs text-left py-1 hover:text-[var(--text-primary)]"
+                    className="w-full flex items-center gap-2.5 text-xs text-left py-1 hover:text-[var(--text-primary)] transition-colors"
                   >
-                    <CheckCircle2 className={`w-3.5 h-3.5 shrink-0 ${ms.completed ? 'text-mint' : 'text-[var(--text-muted)]'}`} />
+                    <CheckCircle2 className={`w-4 h-4 shrink-0 ${ms.completed ? 'text-mint' : 'text-[var(--text-muted)]'}`} />
                     <span className={ms.completed ? 'line-through text-[var(--text-muted)]' : ''}>{ms.title}</span>
                   </button>
                 ))}
@@ -88,20 +99,22 @@ export function GoalsPage() {
         ))}
       </div>
 
-      <div className="lifeline-card p-5 space-y-3">
-        <h3 className="font-display font-semibold text-base">Actionable Tasks</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+      <div className="lifeline-card p-6 space-y-4">
+        <h3 className="font-hero font-bold text-lg">
+          Actionable <span className="font-editorial text-[1.12em]">tasks</span>
+        </h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {state.tasks.map((tk) => (
             <button
               key={tk.id}
               onClick={() => toggleTaskComplete(tk.id)}
-              className="flex items-center justify-between p-3 rounded-xl bg-white/[0.025] border border-[var(--border-subtle)] text-left text-sm hover:border-white/20"
+              className="flex items-center justify-between p-3.5 rounded-2xl bg-white/[0.03] border border-[var(--border-subtle)] text-left text-sm hover:border-[var(--border-strong)] transition-all"
             >
-              <span className="flex items-center gap-2.5 min-w-0">
+              <span className="flex items-center gap-3 min-w-0">
                 <CheckCircle2 className={`w-4 h-4 shrink-0 ${tk.status === 'completed' ? 'text-mint' : 'text-[var(--text-muted)]'}`} />
-                <span className={`truncate ${tk.status === 'completed' ? 'line-through text-[var(--text-muted)]' : ''}`}>{tk.title}</span>
+                <span className={`truncate font-medium ${tk.status === 'completed' ? 'line-through text-[var(--text-muted)]' : ''}`}>{tk.title}</span>
               </span>
-              <span className="font-mono text-xs text-[var(--text-muted)] shrink-0">{tk.estimatedMin}m</span>
+              <span className="font-mono text-xs text-[var(--text-muted)] shrink-0 ml-2">{tk.estimatedMin}m</span>
             </button>
           ))}
         </div>
