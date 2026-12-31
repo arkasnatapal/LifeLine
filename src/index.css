@@ -1,0 +1,154 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --bg-main: #05060a;
+    --bg-secondary: #0b0e17;
+    --bg-surface: #111624;
+    --bg-glass: rgba(17, 22, 36, 0.62);
+    --border-subtle: rgba(255, 255, 255, 0.09);
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+  }
+
+  html.light {
+    --bg-main: #f4f6fb;
+    --bg-secondary: #ffffff;
+    --bg-surface: #f8fafc;
+    --bg-glass: rgba(255, 255, 255, 0.78);
+    --border-subtle: rgba(15, 23, 42, 0.1);
+    --text-primary: #0b1020;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+  }
+
+  body {
+    background-color: var(--bg-main);
+    color: var(--text-primary);
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    overflow-x: hidden;
+  }
+
+  html.dark body {
+    background-image:
+      radial-gradient(ellipse 70% 50% at 12% -8%, rgba(0, 240, 255, 0.11), transparent 58%),
+      radial-gradient(ellipse 60% 48% at 88% 4%, rgba(168, 85, 247, 0.12), transparent 58%),
+      radial-gradient(ellipse 50% 40% at 50% 100%, rgba(52, 211, 153, 0.06), transparent 60%);
+    background-attachment: fixed;
+  }
+}
+
+@layer components {
+  .lifeline-card {
+    background: linear-gradient(160deg, rgba(23, 30, 48, 0.78), rgba(14, 18, 30, 0.88));
+    border: 1px solid var(--border-subtle);
+    border-radius: 20px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+  html.light .lifeline-card {
+    background: #ffffff;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+  }
+
+  .lifeline-glass {
+    background: linear-gradient(145deg, rgba(0, 240, 255, 0.07), rgba(168, 85, 247, 0.05) 55%, rgba(17, 22, 36, 0.65));
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 22px;
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  }
+
+  .lifeline-btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-200;
+    background: linear-gradient(135deg, #00f0ff 0%, #7c3aed 100%);
+    color: #05060a;
+    box-shadow: 0 6px 24px rgba(0, 240, 255, 0.25);
+  }
+  .lifeline-btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 10px 32px rgba(0, 240, 255, 0.38);
+    filter: brightness(1.06);
+  }
+  .lifeline-btn-primary:active {
+    transform: translateY(0);
+  }
+
+  .lifeline-btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition-all duration-200;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: var(--text-primary);
+  }
+  .lifeline-btn-ghost:hover {
+    background: rgba(255, 255, 255, 0.09);
+    border-color: rgba(0, 240, 255, 0.4);
+  }
+
+  .lifeline-input {
+    @apply w-full rounded-xl px-3.5 py-2.5 text-sm outline-none transition-all;
+    background-color: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-primary);
+  }
+  html.light .lifeline-input {
+    background-color: rgba(15, 23, 42, 0.035);
+  }
+  .lifeline-input:focus {
+    border-color: rgba(0, 240, 255, 0.65);
+    box-shadow: 0 0 0 3px rgba(0, 240, 255, 0.14);
+  }
+
+  .gradient-text-hero {
+    background: linear-gradient(120deg, #ffffff 0%, #00f0ff 42%, #c084fc 82%, #34d399 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .grid-backdrop {
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.032) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.032) 1px, transparent 1px);
+    background-size: 56px 56px;
+  }
+}
+
+/* Restrained aurora float */
+@keyframes auroraDrift {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(3%, -4%) scale(1.06); }
+}
+.animate-aurora {
+  animation: auroraDrift 14s ease-in-out infinite;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.25);
+  border-radius: 999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+html.reduced-motion *,
+html.reduced-motion *::before,
+html.reduced-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}

@@ -1,0 +1,624 @@
+import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import type {
+  Activity,
+  AiMemory,
+  AiMessage,
+  CheckIn,
+  Goal,
+  Interaction,
+  JournalEntry,
+  LifelineState,
+  Meal,
+  NavRoute,
+  Person,
+  SleepLog,
+  StudySession,
+  TaskItem,
+  ToastMessage,
+  UserPreferences,
+  VoicePreferences,
+  Workout,
+} from '@/types/lifeline';
+import { INITIAL_DEMO_STATE } from '@/data/seedData';
+import { buildLocalAiReply } from '@/lib/analytics';
+import { todayISO, uid } from '@/lib/utils';
+
+const STORAGE_KEY = 'lifeline_state_v1';
+const AUTH_KEY = 'lifeline_session_v1';
+
+export type AppView = 'landing' | 'login' | 'signup' | 'app';
+
+interface LifelineContextValue {
+  state: LifelineState;
+  appView: AppView;
+  setAppView: (v: AppView) => void;
+  isAuthenticated: boolean;
+  completeAuth: (email: string, displayName?: string) => void;
+  signOut: () => void;
+  enableMfa: (secret: string, recoveryCodes: string[]) => void;
+  disableMfa: () => void;
+  activeRoute: NavRoute;
+  setActiveRoute: (r: NavRoute) => void;
+  commandOpen: boolean;
+  setCommandOpen: (v: boolean) => void;
+  quickCaptureOpen: boolean;
+  setQuickCaptureOpen: (v: boolean) => void;
+  toasts: ToastMessage[];
+  notify: (title: string, tone?: ToastMessage['tone']) => void;
+  // Activities
+  addActivity: (act: Omit<Activity, 'id'>) => void;
+  updateActivityStatus: (id: string, status: Activity['status']) => void;
+  deleteActivity: (id: string) => void;
+  // Academics
+  addStudySession: (s: Omit<StudySession, 'id'>) => void;
+  cycleTopicStatus: (subjectId: string, topicId: string) => void;
+  // Fitness
+  addWorkout: (w: Omit<Workout, 'id'>) => void;
+  // Nutrition
+  addMeal: (m: Omit<Meal, 'id'>) => void;
+  addWater: (ml: number) => void;
+  // Health
+  addSleepLog: (s: Omit<SleepLog, 'id'>) => void;
+  addCheckIn: (c: Omit<CheckIn, 'id'>) => void;
+  // Journal
+  addJournalEntry: (j: Omit<JournalEntry, 'id' | 'updatedAt'>) => void;
+  toggleJournalAiAccess: (id: string) => void;
+  deleteJournalEntry: (id: string) => void;
+  // Relationships
+  addPerson: (p: Omit<Person, 'id'>) => void;
+  addInteraction: (i: Omit<Interaction, 'id'>) => void;
+  // Goals & Tasks
+  addGoal: (g: Omit<Goal, 'id'>) => void;
+  toggleMilestone: (goalId: string, milestoneId: string) => void;
+  addTask: (t: Omit<TaskItem, 'id'>) => void;
+  toggleTaskComplete: (id: string) => void;
+  // AI Companion & Memory
+  sendAiMessage: (content: string) => void;
+  addMemory: (m: Omit<AiMemory, 'id' | 'updatedAt'>) => void;
+  confirmMemory: (id: string) => void;
+  deleteMemory: (id: string) => void;
+  // Settings & Voice
+  updatePreferences: (patch: Partial<UserPreferences>) => void;
+  updateConsent: (key: keyof UserPreferences['consents'], value: boolean) => void;
+  updateVoice: (patch: Partial<VoicePreferences>) => void;
+  speakText: (text: string) => void;
+  stopSpeaking: () => void;
+  resetDemoData: () => void;
+}
+
+const LifelineContext = createContext<LifelineContextValue | null>(null);
+
+function loadInitialState(): LifelineState {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as LifelineState;
+      if (parsed && parsed.preferences && Array.isArray(parsed.activities)) {
+        return {
+          ...parsed,
+          preferences: {
+            ...parsed.preferences,
+            security: parsed.preferences.security ?? {
+              mfaEnabled: false,
+              mfaSecret: null,
+              recoveryCodes: [],
+              lastSignedInAt: null,
+            },
+          },
+        };
+      }
+    }
+  } catch {
+    // Fallback cleanly to demo state
+  }
+  return INITIAL_DEMO_STATE;
+}
+
+export function LifelineProvider({ children }: { children: React.ReactNode }) {
+  const [state, setState] = useState<LifelineState>(loadInitialState);
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(AUTH_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [appView, setAppView] = useState<AppView>(() => {
+    try {
+      return localStorage.getItem(AUTH_KEY) === 'true' ? 'app' : 'landing';
+    } catch {
+      return 'landing';
+    }
+  });
+  const [activeRoute, setActiveRoute] = useState<NavRoute>('overview');
+  const [commandOpen, setCommandOpen] = useState(false);
+  const [quickCaptureOpen, setQuickCaptureOpen] = useState(false);
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      // Ignore quota issues gracefully
+    }
+  }, [state]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle('dark', state.preferences.theme === 'dark');
+    root.classList.toggle('light', state.preferences.theme === 'light');
+    root.classList.toggle('reduced-motion', state.preferences.reducedMotion);
+  }, [state.preferences.theme, state.preferences.reducedMotion]);
+
+  const notify = useCallback((title: string, tone: ToastMessage['tone'] = 'success') => {
+    const id = uid('toast');
+    setToasts((prev) => [...prev.slice(-3), { id, title, tone }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 3200);
+  }, []);
+
+  const stopSpeaking = useCallback(() => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+  }, []);
+
+  const speakText = useCallback(
+    (text: string) => {
+      if (!state.voice.voiceOutputEnabled) return;
+      if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.rate = state.voice.speakingRate;
+      utter.lang = state.voice.preferredLanguage;
+      if (state.voice.selectedVoice) {
+        const match = window.speechSynthesis.getVoices().find((v) => v.name === state.voice.selectedVoice);
+        if (match) utter.voice = match;
+      }
+      window.speechSynthesis.speak(utter);
+    },
+    [state.voice]
+  );
+
+  // Activities
+  const addActivity = useCallback(
+    (act: Omit<Activity, 'id'>) => {
+      setState((prev) => ({
+        ...prev,
+        activities: [...prev.activities, { ...act, id: uid('act') }].sort((a, b) =>
+          a.startTime.localeCompare(b.startTime)
+        ),
+      }));
+      notify(`Logged "${act.title}"`);
+    },
+    [notify]
+  );
+
+  const updateActivityStatus = useCallback(
+    (id: string, status: Activity['status']) => {
+      setState((prev) => ({
+        ...prev,
+        activities: prev.activities.map((a) => (a.id === id ? { ...a, status } : a)),
+      }));
+      notify(`Activity marked ${status}`, 'info');
+    },
+    [notify]
+  );
+
+  const deleteActivity = useCallback(
+    (id: string) => {
+      setState((prev) => ({
+        ...prev,
+        activities: prev.activities.filter((a) => a.id !== id),
+      }));
+      notify('Activity removed', 'info');
+    },
+    [notify]
+  );
+
+  // Academics
+  const addStudySession = useCallback(
+    (s: Omit<StudySession, 'id'>) => {
+      setState((prev) => ({
+        ...prev,
+        studySessions: [{ ...s, id: uid('ss') }, ...prev.studySessions],
+        subjects: prev.subjects.map((sub) =>
+          sub.id === s.subjectId
+            ? { ...sub, loggedHoursThisWeek: Number((sub.loggedHoursThisWeek + s.actualMin / 60).toFixed(1)) }
+            : sub
+        ),
+      }));
+      notify('Study session recorded');
+    },
+    [notify]
+  );
+
+  const cycleTopicStatus = useCallback((subjectId: string, topicId: string) => {
+    const order: Array<'not_started' | 'in_progress' | 'needs_revision' | 'completed'> = [
+      'not_started',
+      'in_progress',
+      'needs_revision',
+      'completed',
+    ];
+    setState((prev) => ({
+      ...prev,
+      subjects: prev.subjects.map((sub) =>
+        sub.id !== subjectId
+          ? sub
+          : {
+              ...sub,
+              topics: sub.topics.map((t) => {
+                if (t.id !== topicId) return t;
+                const next = order[(order.indexOf(t.status) + 1) % order.length];
+                return { ...t, status: next };
+              }),
+            }
+      ),
+    }));
+  }, []);
+
+  // Fitness
+  const addWorkout = useCallback(
+    (w: Omit<Workout, 'id'>) => {
+      setState((prev) => ({ ...prev, workouts: [{ ...w, id: uid('wo') }, ...prev.workouts] }));
+      notify(`Saved workout "${w.title}"`);
+    },
+    [notify]
+  );
+
+  // Nutrition
+  const addMeal = useCallback(
+    (m: Omit<Meal, 'id'>) => {
+      setState((prev) => ({ ...prev, meals: [{ ...m, id: uid('meal') }, ...prev.meals] }));
+      notify(`Logged ${m.mealType}: ${m.title}`);
+    },
+    [notify]
+  );
+
+  const addWater = useCallback(
+    (ml: number) => {
+      setState((prev) => ({ ...prev, hydrationMl: Math.max(0, prev.hydrationMl + ml) }));
+      notify(`Added ${ml} ml water`);
+    },
+    [notify]
+  );
+
+  // Health
+  const addSleepLog = useCallback(
+    (s: Omit<SleepLog, 'id'>) => {
+      setState((prev) => ({ ...prev, sleepLogs: [{ ...s, id: uid('sl') }, ...prev.sleepLogs] }));
+      notify('Sleep entry saved');
+    },
+    [notify]
+  );
+
+  const addCheckIn = useCallback(
+    (c: Omit<CheckIn, 'id'>) => {
+      setState((prev) => ({ ...prev, checkIns: [...prev.checkIns, { ...c, id: uid('ci') }] }));
+      notify('Check-in recorded');
+    },
+    [notify]
+  );
+
+  // Journal
+  const addJournalEntry = useCallback(
+    (j: Omit<JournalEntry, 'id' | 'updatedAt'>) => {
+      setState((prev) => ({
+        ...prev,
+        journalEntries: [
+          { ...j, id: uid('j'), updatedAt: new Date().toISOString() },
+          ...prev.journalEntries,
+        ],
+      }));
+      notify('Journal entry saved privately');
+    },
+    [notify]
+  );
+
+  const toggleJournalAiAccess = useCallback((id: string) => {
+    setState((prev) => ({
+      ...prev,
+      journalEntries: prev.journalEntries.map((j) =>
+        j.id === id ? { ...j, allowAiRead: !j.allowAiRead } : j
+      ),
+    }));
+  }, []);
+
+  const deleteJournalEntry = useCallback(
+    (id: string) => {
+      setState((prev) => ({
+        ...prev,
+        journalEntries: prev.journalEntries.filter((j) => j.id !== id),
+      }));
+      notify('Entry deleted', 'info');
+    },
+    [notify]
+  );
+
+  // Relationships
+  const addPerson = useCallback(
+    (p: Omit<Person, 'id'>) => {
+      setState((prev) => ({ ...prev, people: [{ ...p, id: uid('p') }, ...prev.people] }));
+      notify(`Added ${p.name}`);
+    },
+    [notify]
+  );
+
+  const addInteraction = useCallback(
+    (i: Omit<Interaction, 'id'>) => {
+      setState((prev) => ({
+        ...prev,
+        interactions: [{ ...i, id: uid('int') }, ...prev.interactions],
+        people: prev.people.map((p) =>
+          p.id === i.personId ? { ...p, lastInteraction: i.date } : p
+        ),
+      }));
+      notify('Interaction recorded');
+    },
+    [notify]
+  );
+
+  // Goals & Tasks
+  const addGoal = useCallback(
+    (g: Omit<Goal, 'id'>) => {
+      setState((prev) => ({ ...prev, goals: [{ ...g, id: uid('g') }, ...prev.goals] }));
+      notify(`Goal created: ${g.title}`);
+    },
+    [notify]
+  );
+
+  const toggleMilestone = useCallback((goalId: string, milestoneId: string) => {
+    setState((prev) => ({
+      ...prev,
+      goals: prev.goals.map((g) => {
+        if (g.id !== goalId) return g;
+        const milestones = g.milestones.map((m) =>
+          m.id === milestoneId ? { ...m, completed: !m.completed } : m
+        );
+        const pct = milestones.length
+          ? Math.round((milestones.filter((m) => m.completed).length / milestones.length) * 100)
+          : g.progressPct;
+        return { ...g, milestones, progressPct: pct };
+      }),
+    }));
+  }, []);
+
+  const addTask = useCallback(
+    (t: Omit<TaskItem, 'id'>) => {
+      setState((prev) => ({ ...prev, tasks: [{ ...t, id: uid('tk') }, ...prev.tasks] }));
+      notify(`Task added: ${t.title}`);
+    },
+    [notify]
+  );
+
+  const toggleTaskComplete = useCallback((id: string) => {
+    setState((prev) => ({
+      ...prev,
+      tasks: prev.tasks.map((t) =>
+        t.id === id ? { ...t, status: t.status === 'completed' ? 'todo' : 'completed' } : t
+      ),
+    }));
+  }, []);
+
+  // AI Companion
+  const sendAiMessage = useCallback(
+    (content: string) => {
+      const trimmed = content.trim();
+      if (!trimmed) return;
+      const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const userMsg: AiMessage = {
+        id: uid('msg'),
+        role: 'user',
+        content: trimmed,
+        timestamp: nowTime,
+      };
+      const { reply, contextUsed } = buildLocalAiReply(trimmed, state);
+      const aiMsg: AiMessage = {
+        id: uid('msg'),
+        role: 'assistant',
+        content: reply,
+        timestamp: nowTime,
+        contextUsed,
+      };
+      setState((prev) => ({ ...prev, messages: [...prev.messages, userMsg, aiMsg] }));
+      if (state.voice.voiceOutputEnabled && state.voice.autoSpeakResponses) {
+        speakText(reply);
+      }
+    },
+    [state, speakText]
+  );
+
+  const addMemory = useCallback(
+    (m: Omit<AiMemory, 'id' | 'updatedAt'>) => {
+      setState((prev) => ({
+        ...prev,
+        memories: [{ ...m, id: uid('mem'), updatedAt: todayISO() }, ...prev.memories],
+      }));
+      notify('Memory saved');
+    },
+    [notify]
+  );
+
+  const confirmMemory = useCallback(
+    (id: string) => {
+      setState((prev) => ({
+        ...prev,
+        memories: prev.memories.map((m) =>
+          m.id === id ? { ...m, confirmationStatus: 'confirmed', sourceType: 'user_confirmed' } : m
+        ),
+      }));
+      notify('Memory confirmed');
+    },
+    [notify]
+  );
+
+  const deleteMemory = useCallback(
+    (id: string) => {
+      setState((prev) => ({ ...prev, memories: prev.memories.filter((m) => m.id !== id) }));
+      notify('Memory deleted', 'info');
+    },
+    [notify]
+  );
+
+  // Settings & Voice
+  const updatePreferences = useCallback((patch: Partial<UserPreferences>) => {
+    setState((prev) => ({ ...prev, preferences: { ...prev.preferences, ...patch } }));
+  }, []);
+
+  const updateConsent = useCallback(
+    (key: keyof UserPreferences['consents'], value: boolean) => {
+      setState((prev) => ({
+        ...prev,
+        preferences: {
+          ...prev.preferences,
+          consents: { ...prev.preferences.consents, [key]: value },
+        },
+      }));
+      notify('AI context permission updated', 'info');
+    },
+    [notify]
+  );
+
+  const updateVoice = useCallback((patch: Partial<VoicePreferences>) => {
+    setState((prev) => ({ ...prev, voice: { ...prev.voice, ...patch } }));
+  }, []);
+
+  const resetDemoData = useCallback(() => {
+    setState(INITIAL_DEMO_STATE);
+    notify('Demo data restored', 'info');
+  }, [notify]);
+
+  const completeAuth = useCallback(
+    (email: string, displayName?: string) => {
+      try {
+        localStorage.setItem(AUTH_KEY, 'true');
+      } catch {
+        // ignore storage restrictions
+      }
+      setIsAuthenticated(true);
+      setAppView('app');
+      setActiveRoute('overview');
+      setState((prev) => ({
+        ...prev,
+        preferences: {
+          ...prev.preferences,
+          email: email.trim().toLowerCase(),
+          displayName: displayName?.trim() || prev.preferences.displayName,
+          security: {
+            ...prev.preferences.security,
+            lastSignedInAt: new Date().toISOString(),
+          },
+        },
+      }));
+      notify('Welcome to LIFELINE');
+    },
+    [notify]
+  );
+
+  const signOut = useCallback(() => {
+    try {
+      localStorage.removeItem(AUTH_KEY);
+    } catch {
+      // ignore
+    }
+    setIsAuthenticated(false);
+    setAppView('landing');
+    notify('Signed out safely', 'info');
+  }, [notify]);
+
+  const enableMfa = useCallback(
+    (secret: string, recoveryCodes: string[]) => {
+      setState((prev) => ({
+        ...prev,
+        preferences: {
+          ...prev.preferences,
+          security: {
+            ...prev.preferences.security,
+            mfaEnabled: true,
+            mfaSecret: secret,
+            recoveryCodes,
+          },
+        },
+      }));
+      notify('MFA enabled for your account');
+    },
+    [notify]
+  );
+
+  const disableMfa = useCallback(() => {
+    setState((prev) => ({
+      ...prev,
+      preferences: {
+        ...prev.preferences,
+        security: {
+          ...prev.preferences.security,
+          mfaEnabled: false,
+          mfaSecret: null,
+          recoveryCodes: [],
+        },
+      },
+    }));
+    notify('MFA disabled', 'info');
+  }, [notify]);
+
+  return (
+    <LifelineContext.Provider
+      value={{
+        state,
+        appView,
+        setAppView,
+        isAuthenticated,
+        completeAuth,
+        signOut,
+        enableMfa,
+        disableMfa,
+        activeRoute,
+        setActiveRoute,
+        commandOpen,
+        setCommandOpen,
+        quickCaptureOpen,
+        setQuickCaptureOpen,
+        toasts,
+        notify,
+        addActivity,
+        updateActivityStatus,
+        deleteActivity,
+        addStudySession,
+        cycleTopicStatus,
+        addWorkout,
+        addMeal,
+        addWater,
+        addSleepLog,
+        addCheckIn,
+        addJournalEntry,
+        toggleJournalAiAccess,
+        deleteJournalEntry,
+        addPerson,
+        addInteraction,
+        addGoal,
+        toggleMilestone,
+        addTask,
+        toggleTaskComplete,
+        sendAiMessage,
+        addMemory,
+        confirmMemory,
+        deleteMemory,
+        updatePreferences,
+        updateConsent,
+        updateVoice,
+        speakText,
+        stopSpeaking,
+        resetDemoData,
+      }}
+    >
+      {children}
+    </LifelineContext.Provider>
+  );
+}
+
+export function useLifeline() {
+  const ctx = useContext(LifelineContext);
+  if (!ctx) throw new Error('useLifeline must be used inside LifelineProvider');
+  return ctx;
+}
