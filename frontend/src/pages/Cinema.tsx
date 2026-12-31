@@ -118,15 +118,15 @@ export function SceneBreak({ word, line }: { word: string; line: string }) {
   }, [word]);
 
   const big = 'font-hero font-extrabold leading-tight';
-  const bottom = `absolute inset-x-5 bottom-[6%] z-20 text-center text-3xl md:text-6xl ${big} [text-shadow:0_4px_30px_#000]`;
+  const bottom = `absolute inset-x-5 bottom-[6%] z-20 text-center text-[clamp(1.4rem,3vw,2.6rem)] ${big} [text-shadow:0_4px_30px_#000]`;
   const say = (i: number, text: string) => <p key={i} className={`s${i} ${bottom} motion-reduce:static motion-reduce:mt-8`}>{text}</p>;
 
   return (
     <div ref={ref} className="relative h-[600vh] motion-reduce:h-auto">
       <section className="sticky top-0 h-[100svh] motion-reduce:static motion-reduce:h-auto motion-reduce:py-24 overflow-hidden bg-black text-white">
         <div className="title absolute inset-0 z-10 flex flex-col items-center justify-center text-center px-5 motion-reduce:static">
-          <h3 className={`${big} uppercase text-[18vw] tracking-tighter`}>{word}</h3>
-          <p className="text-lg md:text-3xl font-semibold">{line}</p>
+          <h3 className={`${big} uppercase text-[clamp(3.2rem,11vw,8.5rem)] tracking-tighter`}>{word}</h3>
+          <p className="text-base md:text-2xl font-semibold">{line}</p>
         </div>
 
         {word === 'Focus' && (
@@ -167,7 +167,7 @@ export function SceneBreak({ word, line }: { word: string; line: string }) {
                 </div>
               </div>
               {PRESSURE.map((t, i) => (
-                <span key={t} className={`shout absolute ${big} text-2xl md:text-6xl`} style={{ [i % 2 ? 'right' : 'left']: '5%', top: `${[11, 19, 70, 77][Math.floor(i / 2)]}%`, rotate: `${i % 2 ? 9 : -9}deg` }}>{t}</span>
+                <span key={t} className={`shout absolute ${big} text-[clamp(1.1rem,2.6vw,2.4rem)]`} style={{ [i % 2 ? 'right' : 'left']: '5%', top: `${[11, 19, 70, 77][Math.floor(i / 2)]}%`, rotate: `${i % 2 ? 9 : -9}deg` }}>{t}</span>
               ))}
             </div>
             {say(0, 'Then it all arrives at once.')}

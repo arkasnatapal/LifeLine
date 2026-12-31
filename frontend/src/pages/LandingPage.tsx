@@ -128,8 +128,8 @@ export function LandingPage() {
 
   const serif = "font-['Instrument_Serif',serif] italic font-normal";
   const Icon = SPACES[active][0];
-  const h2 = 'font-hero font-extrabold text-4xl md:text-7xl text-center leading-tight';
-  const btn = 'rounded-full px-8 py-4 font-bold transition-transform hover:scale-110 active:scale-95';
+  const h2 = 'font-hero font-extrabold text-[clamp(1.9rem,4vw,3.6rem)] text-center leading-[1.08]';
+  const btn = 'rounded-full px-7 py-3.5 font-bold transition-transform hover:scale-105 active:scale-95';
 
   return (
     <div ref={root} className="relative min-h-screen overflow-x-clip bg-black text-white">
@@ -150,11 +150,20 @@ export function LandingPage() {
         <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/30 to-black" />
         <div className="hero-body relative mx-auto max-w-6xl w-full grid lg:grid-cols-2 gap-14 items-center">
           <div className="text-center lg:text-left">
-            <h1 className="font-hero font-extrabold text-5xl md:text-8xl leading-[0.95] tracking-tighter" aria-label="Your whole life, finally in sync.">
-              {['Your whole', 'life,'].map((w) => (
-                <span key={w} className="block" aria-hidden="true">{[...w].map((c, i) => <span key={i} className="letter-in inline-block whitespace-pre">{c}</span>)}</span>
+            <h1 className="font-hero font-extrabold text-[clamp(2.35rem,4.9vw,4.5rem)] leading-[1.02] tracking-tight" aria-label="Your whole life, finally in sync.">
+              {['Your whole', 'life,'].map((line) => (
+                <span key={line} className="block" aria-hidden="true">
+                  {line.split(' ').map((word, wi, arr) => (
+                    <span key={wi} className="inline-block whitespace-nowrap">
+                      {[...word].map((c, ci) => (
+                        <span key={ci} className="letter-in inline-block">{c}</span>
+                      ))}
+                      {wi < arr.length - 1 && <span className="inline-block">&nbsp;</span>}
+                    </span>
+                  ))}
+                </span>
               ))}
-              <span className={`${serif} block tracking-normal`} aria-hidden="true">finally in sync.</span>
+              <span className={`${serif} block tracking-normal text-[1.12em] mt-1`} aria-hidden="true">finally in sync.</span>
             </h1>
             <p className="mt-6 text-lg md:text-xl max-w-lg mx-auto lg:mx-0">LIFELINE brings study, health, habits and reflection into one calm place, so you can see how your days really go and plan the next one.</p>
             <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center lg:justify-start">
@@ -193,9 +202,9 @@ export function LandingPage() {
         <h2 className={h2}>How it <span className={serif}>works</span></h2>
         <ol className="mt-14 space-y-6">
           {STEPS.map(([t, d, path], i) => (
-            <li key={t} className="rise flex flex-col md:flex-row items-center gap-6 rounded-[2rem] border border-white/15 bg-white/5 p-8 text-center md:text-left">
-              <svg viewBox="0 0 100 100" className="w-28 shrink-0" fill="none" stroke="#00f0ff" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path className="stroke" pathLength={1} strokeDasharray={1} d={path} /></svg>
-              <div><p className={`${serif} text-2xl text-white/60`}>Step {i + 1}</p><h3 className="font-hero font-extrabold text-3xl md:text-5xl">{t}</h3><p className="mt-2 md:text-lg text-white/75">{d}</p></div>
+            <li key={t} className="rise flex flex-col md:flex-row items-center gap-6 rounded-[2rem] border border-white/15 bg-white/5 p-6 md:p-8 text-center md:text-left overflow-hidden">
+              <svg viewBox="0 0 100 100" className="w-24 md:w-28 shrink-0" fill="none" stroke="#00f0ff" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path className="stroke" pathLength={1} strokeDasharray={1} d={path} /></svg>
+              <div className="min-w-0 flex-1"><p className={`${serif} text-xl md:text-2xl text-white/60`}>Step {i + 1}</p><h3 className="font-hero font-extrabold text-[clamp(1.6rem,3vw,2.5rem)] leading-tight">{t}</h3><p className="mt-2 text-sm md:text-lg text-white/75">{d}</p></div>
             </li>
           ))}
         </ol>
@@ -210,7 +219,7 @@ export function LandingPage() {
           <h2 className={h2}>Twelve parts. One you.</h2>
           <div className="relative mt-8 text-center px-6 min-h-[11rem]" aria-live="polite">
             <Icon className="mx-auto mb-3 h-16 w-16 md:h-20 md:w-20 text-cyan" strokeWidth={1.5} />
-            <p className="font-hero font-extrabold text-3xl md:text-5xl">{SPACES[active][1]}</p>
+            <p className="font-hero font-extrabold text-[clamp(1.6rem,3vw,2.5rem)]">{SPACES[active][1]}</p>
             <p className="mt-2 md:text-xl">{SPACES[active][2]}</p>
           </div>
           <div className="wheel absolute left-1/2 -ml-[75vmin] -bottom-[105vmin] h-[150vmin] w-[150vmin] rounded-full border-2 border-dashed border-white/30">
@@ -241,7 +250,7 @@ export function LandingPage() {
           </svg>
           <div className="grid w-full max-w-3xl text-center text-lg md:text-3xl font-bold min-h-[6rem]">
             {LINKS.map(([, , text], i) => <p key={text} className={`insight${i} [grid-area:1/1]`}>{text}</p>)}
-            <p className={`insight-end ${serif} [grid-area:1/1] text-3xl md:text-5xl`}>This is the bigger picture.</p>
+            <p className={`insight-end ${serif} [grid-area:1/1] text-[clamp(1.6rem,3.2vw,2.8rem)]`}>This is the bigger picture.</p>
           </div>
           <p className="text-xs text-white/50">Example insights</p>
         </section>
@@ -290,7 +299,7 @@ export function LandingPage() {
       </section>
 
       <section className="px-5 py-32 max-w-5xl mx-auto text-center">
-        <p className={`rise ${serif} text-4xl md:text-7xl leading-tight`}>Not another productivity app. A long-term companion for the whole of your life.</p>
+        <p className={`rise ${serif} text-[clamp(1.85rem,4vw,3.4rem)] leading-tight`}>Not another productivity app. A long-term companion for the whole of your life.</p>
         <p className="rise mt-8 text-lg text-white/70 max-w-2xl mx-auto">Our aim is to help you recognise your patterns, measure your growth, get through hard stretches and make better choices about what comes next.</p>
       </section>
 
@@ -339,7 +348,7 @@ export function LandingPage() {
           </div>
         </div>
         <div className="mx-auto max-w-6xl mt-12 border-t border-white/10 pt-5 text-sm text-white/50">© 2026 LIFELINE. All rights reserved.</div>
-        <p aria-hidden="true" className="font-hero font-extrabold text-center text-[19vw] leading-[0.8] tracking-tighter mt-8 translate-y-[12%] bg-gradient-to-b from-white/40 to-transparent bg-clip-text text-transparent">LIFELINE</p>
+        <p aria-hidden="true" className="font-hero font-extrabold text-center text-[clamp(3rem,13vw,11rem)] leading-[0.85] tracking-tighter mt-8 translate-y-[12%] bg-gradient-to-b from-white/40 to-transparent bg-clip-text text-transparent">LIFELINE</p>
       </footer>
     </div>
   );

@@ -41,7 +41,7 @@ export default {
       fontFamily: {
         sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
         display: ['"Space Grotesk"', '"Plus Jakarta Sans"', 'sans-serif'],
-        hero: ['"Syne"', '"Space Grotesk"', 'sans-serif'],
+        hero: ['"Bricolage Grotesque"', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
       },
       boxShadow: {

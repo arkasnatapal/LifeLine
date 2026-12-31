@@ -1,6 +1,12 @@
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+.font-hero {
+  font-family: 'Bricolage Grotesque', sans-serif !important;
+}
 
 @layer base {
   :root {
@@ -8,7 +14,7 @@
     --bg-secondary: #0b0e17;
     --bg-surface: #111624;
     --bg-glass: rgba(17, 22, 36, 0.62);
-    --border-subtle: rgba(255, 255, 255, 0.09);
+    --border-subtle: rgba(107, 74, 74, 0.09);
     --text-primary: #f8fafc;
     --text-secondary: #94a3b8;
     --text-muted: #64748b;

@@ -54,14 +54,14 @@ export function NoiseToCalm() {
     tl.to('.orbit', { scale: 4, opacity: 0, duration: 0.8, ease: 'power2.in' }, 6)
       .to('.line2', { opacity: 0, duration: 0.3 }, 6)
       .to('.core', { scale: 14, duration: 1, ease: 'power3.in' }, 6.1)
-      .fromTo('.breathe', { opacity: 0, scale: 0.4, letterSpacing: '0.5em' }, { opacity: 1, scale: 1, letterSpacing: '-0.04em', duration: 0.8 }, 6.9)
+      .fromTo('.breathe', { opacity: 0, scale: 0, letterSpacing: '0.5em' }, { opacity: 1, scale: 2, letterSpacing: '-0.04em', duration: 0.8 }, 6.9)
       .to({}, { duration: 0.5 });
   });
   return (
     <div ref={ref} className="relative h-[700vh] motion-reduce:h-auto">
       <section className="sticky top-0 h-[100svh] overflow-hidden bg-black text-white">
         <div className="alarm absolute inset-0 opacity-0 bg-[radial-gradient(circle,transparent_30%,rgba(255,30,80,0.45))]" />
-        <p className="clock absolute top-24 inset-x-0 text-center font-hero font-extrabold text-6xl md:text-8xl tabular-nums text-white/25">1:00 am</p>
+        <p className="clock absolute top-24 inset-x-0 text-center font-hero font-extrabold text-[clamp(2.4rem,5vw,4.5rem)] tabular-nums text-white/25">1:00 am</p>
         {Array.from({ length: 48 }, (_, i) => (
           <span key={i} className="absolute left-1/2 top-1/2 motion-reduce:hidden" style={{ rotate: `${i * 7.5}deg` }}>
             <span className="streak block h-[2px] w-40 origin-left opacity-0 bg-gradient-to-r from-transparent to-cyan" />
@@ -82,12 +82,12 @@ export function NoiseToCalm() {
             {n}
           </span>
         ))}
-        <div className="absolute inset-x-5 bottom-[6%] grid text-center font-hero font-extrabold text-3xl md:text-6xl leading-tight [text-shadow:0_4px_30px_#000]">
+        <div className="absolute inset-x-5 bottom-[6%] grid text-center font-hero font-extrabold text-[clamp(1.35rem,3vw,2.6rem)] leading-tight [text-shadow:0_4px_30px_#000]">
           {LINES.map((l, i) => (
             <p key={l} className={`line${i} [grid-area:1/1] ${i ? 'opacity-0 motion-reduce:hidden' : ''}`}>{l}</p>
           ))}
         </div>
-        <p className="breathe absolute inset-0 flex items-center justify-center font-hero font-extrabold text-[18vw] text-black opacity-0 pointer-events-none motion-reduce:hidden">Breathe.</p>
+        <p className="breathe absolute inset-0 flex items-center justify-center font-hero font-extrabold text-[clamp(3rem,10vw,7.5rem)] text-white opacity-0 pointer-events-none motion-reduce:hidden">Breathe.</p>
       </section>
     </div>
   );
@@ -111,7 +111,7 @@ export function Heartbeat() {
         </svg>
         <span aria-hidden="true" className="cursor absolute inset-y-0 -ml-px w-0.5 bg-gradient-to-b from-transparent via-white to-transparent motion-reduce:hidden" />
       </div>
-      <p className="max-w-4xl mx-auto px-5 mt-10 font-hero font-extrabold text-3xl md:text-6xl leading-[1.15]">
+      <p className="max-w-4xl mx-auto px-5 mt-10 font-hero font-extrabold text-[clamp(1.5rem,3.4vw,2.9rem)] leading-[1.18]">
         {PROMISE.split(' ').map((w, i) => <span key={i} className="word inline-block mr-[0.25em]">{w}</span>)}
       </p>
     </div>
