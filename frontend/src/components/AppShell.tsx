@@ -153,6 +153,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const handleNav = (id: NavRoute) => {
     setActiveRoute(id);
     setMobileMenuOpen(false);
+    setQuickCaptureOpen(false);
   };
 
   const groups: Array<'core' | 'life' | 'mind'> = ['core', 'life', 'mind'];

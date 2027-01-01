@@ -515,20 +515,33 @@ export function SettingsPage() {
       />
 
       <div className="grid items-start gap-5 lg:grid-cols-[240px_minmax(0,1fr)]">
-      <nav aria-label="Settings categories" className="flex min-w-0 gap-1 overflow-x-auto pb-1 lg:sticky lg:top-20 lg:flex-col lg:overflow-visible">
+      <nav aria-label="Settings categories" className="st-nav lg:sticky lg:top-20">
         {SETTINGS_TABS.map((item) => {
           const Icon = item.icon;
+          const label = t.settingsTabs[item.id] ?? item.label;
           return (
-            <button key={item.id} type="button" onClick={() => setTab(item.id)} aria-current={tab === item.id ? 'page' : undefined} className="st-item">
-              <Icon className="h-4 w-4 shrink-0" />
-              <span>
-                <span className="block whitespace-nowrap text-sm font-semibold">{t.settingsTabs[item.id] ?? item.label}</span>
-                <span className="hidden text-xs text-[var(--text-muted)] lg:block">{TAB_HINTS[item.id]}</span>
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setTab(item.id)}
+              aria-current={tab === item.id ? 'page' : undefined}
+              aria-label={label}
+              title={label}
+              className="st-item"
+            >
+              <Icon className="h-[18px] w-[18px] lg:h-4 lg:w-4 shrink-0" />
+              <span className="hidden lg:block">
+                <span className="block whitespace-nowrap text-sm font-semibold">{label}</span>
+                <span className="block text-xs text-[var(--text-muted)]">{TAB_HINTS[item.id]}</span>
               </span>
             </button>
           );
         })}
       </nav>
+      <div className="lg:hidden flex items-center justify-between px-1 -mt-2 text-xs text-[var(--text-muted)]">
+        <span className="font-semibold text-[var(--text-primary)]">{t.settingsTabs[tab] ?? SETTINGS_TABS.find((i) => i.id === tab)?.label}</span>
+        <span>{TAB_HINTS[tab]}</span>
+      </div>
 
       <motion.div
         key={tab}

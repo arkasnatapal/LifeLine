@@ -95,7 +95,7 @@ export function QuickCaptureModal() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="ll-ui fixed inset-0 z-50 flex items-end sm:items-center justify-center p-3 bg-black/70 backdrop-blur-md"
+          className="ll-ui fixed inset-0 z-[35] lg:z-[80] flex items-end sm:items-center justify-center p-3 pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:p-4 bg-black/70 backdrop-blur-md"
           onClick={close}
         >
           <motion.div
@@ -104,7 +104,7 @@ export function QuickCaptureModal() {
             exit={{ opacity: 0, scale: 0.96, y: 12 }}
             transition={{ duration: 0.18 }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md max-h-[90svh] overflow-y-auto lifeline-glass ll-modal p-6 shadow-panel"
+            className="w-full max-w-md max-h-[calc(100dvh-6.25rem-env(safe-area-inset-bottom))] lg:max-h-[88dvh] overflow-y-auto lifeline-glass ll-modal p-5 sm:p-6 shadow-panel"
           >
             <div className="flex items-center justify-between mb-5">
               <div>

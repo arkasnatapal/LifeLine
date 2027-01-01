@@ -120,20 +120,22 @@ function RouterView() {
   };
 
   return (
-    <AppShell>
-      <motion.div
-        key={activeRoute}
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-      >
-        {renderPage()}
-      </motion.div>
+    <>
+      <AppShell>
+        <motion.div
+          key={activeRoute}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+        >
+          {renderPage()}
+        </motion.div>
+      </AppShell>
       <CommandPalette />
       <QuickCaptureModal />
       <AiOrb />
       <ToastContainer />
-    </AppShell>
+    </>
   );
 }
 
