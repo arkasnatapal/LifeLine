@@ -61,7 +61,7 @@ export function GoalsPage() {
           <div key={g.id} className="lifeline-card p-6 space-y-4">
             <div>
               <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.16em]">
-                <span className="px-2.5 py-0.5 rounded-full bg-cyan/12 text-cyan border border-cyan/25">{g.domain}</span>
+                <span className="px-2.5 py-0.5 rounded-full bg-cyan/[0.12] text-cyan border border-cyan/25">{g.domain}</span>
                 <span className="text-[var(--text-muted)]">{g.horizon.replace('_', ' ')}</span>
               </div>
               <h3 className="font-hero font-bold text-lg mt-2.5 leading-snug">{g.title}</h3>
@@ -75,8 +75,11 @@ export function GoalsPage() {
               </div>
               <div className="h-2 rounded-full bg-white/[0.07] overflow-hidden">
                 <div
-                  className="h-full bg-gradient-to-r from-cyan via-sky-400 to-mint rounded-full transition-all duration-500"
-                  style={{ width: `${g.progressPct}%` }}
+                  className="h-full rounded-full transition-all duration-500"
+                  style={{
+                    width: `${g.progressPct}%`,
+                    background: 'linear-gradient(90deg, var(--hero-accent-from), var(--hero-accent-via), var(--hero-accent-to))',
+                  }}
                 />
               </div>
             </div>

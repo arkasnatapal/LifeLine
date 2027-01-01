@@ -62,19 +62,19 @@ export function HealthPage() {
             <AreaChart data={state.weeklyTrends}>
               <defs>
                 <linearGradient id="sleepGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#3B82F6" stopOpacity={0.38} />
-                  <stop offset="95%" stopColor="#3B82F6" stopOpacity={0} />
+                  <stop offset="5%" style={{ stopColor: 'rgb(var(--accent-sky))' }} stopOpacity={0.34} />
+                  <stop offset="95%" style={{ stopColor: 'rgb(var(--accent-sky))' }} stopOpacity={0} />
                 </linearGradient>
                 <linearGradient id="energyGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#5EEAD4" stopOpacity={0.34} />
-                  <stop offset="95%" stopColor="#5EEAD4" stopOpacity={0} />
+                  <stop offset="5%" style={{ stopColor: 'rgb(var(--accent-teal))' }} stopOpacity={0.32} />
+                  <stop offset="95%" style={{ stopColor: 'rgb(var(--accent-teal))' }} stopOpacity={0} />
                 </linearGradient>
               </defs>
-              <XAxis dataKey="day" stroke="#94A3B8" fontSize={12} tickLine={false} axisLine={false} />
-              <YAxis stroke="#94A3B8" fontSize={12} tickLine={false} axisLine={false} />
+              <XAxis dataKey="day" stroke="var(--chart-axis)" fontSize={12} tickLine={false} axisLine={false} />
+              <YAxis stroke="var(--chart-axis)" fontSize={12} tickLine={false} axisLine={false} />
               <Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
-              <Area type="monotone" dataKey="sleepHours" name="Sleep (hrs)" stroke="#3B82F6" fill="url(#sleepGrad)" strokeWidth={2.5} />
-              <Area type="monotone" dataKey="energy" name="Energy (/10)" stroke="#5EEAD4" fill="url(#energyGrad)" strokeWidth={2.5} />
+              <Area type="monotone" dataKey="sleepHours" name="Sleep (hrs)" stroke="rgb(var(--accent-sky))" fill="url(#sleepGrad)" strokeWidth={2.5} />
+              <Area type="monotone" dataKey="energy" name="Energy (/10)" stroke="rgb(var(--accent-teal))" fill="url(#energyGrad)" strokeWidth={2.5} />
             </AreaChart>
           </ResponsiveContainer>
         </div>

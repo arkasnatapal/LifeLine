@@ -1,9 +1,67 @@
 import { useState } from 'react';
-import { KeyRound, LogOut, RotateCcw, Shield, Volume2 } from 'lucide-react';
+import { Check, KeyRound, LogOut, RotateCcw, Shield, Volume2 } from 'lucide-react';
 import { useLifeline } from '@/store/LifelineContext';
-import type { UserPreferences } from '@/types/lifeline';
+import type { AccentPalette, UserPreferences } from '@/types/lifeline';
 import { generateMfaSecret, generateRecoveryCodes } from '@/lib/authSecurity';
 import { PageHero } from '@/components/VibeHero';
+
+const PALETTES: Array<{
+  id: AccentPalette;
+  label: string;
+  darkSwatch: string;
+  lightSwatch: string;
+  darkRing: string;
+  lightRing: string;
+}> = [
+  {
+    id: 'cyan',
+    label: 'Ocean',
+    darkSwatch: 'linear-gradient(135deg, #67e8f9 0%, #22d3ee 50%, #0ea5e9 100%)',
+    lightSwatch: 'linear-gradient(135deg, #0e7490 0%, #0284c7 55%, #0f766e 100%)',
+    darkRing: '#22d3ee',
+    lightRing: '#0e7490',
+  },
+  {
+    id: 'violet',
+    label: 'Iris',
+    darkSwatch: 'linear-gradient(135deg, #e9d5ff 0%, #c084fc 50%, #8b5cf6 100%)',
+    lightSwatch: 'linear-gradient(135deg, #6d28d9 0%, #7c3aed 55%, #a21caf 100%)',
+    darkRing: '#c084fc',
+    lightRing: '#6d28d9',
+  },
+  {
+    id: 'emerald',
+    label: 'Sage',
+    darkSwatch: 'linear-gradient(135deg, #a7f3d0 0%, #34d399 50%, #14b8a6 100%)',
+    lightSwatch: 'linear-gradient(135deg, #047857 0%, #059669 55%, #0f766e 100%)',
+    darkRing: '#34d399',
+    lightRing: '#047857',
+  },
+  {
+    id: 'amber',
+    label: 'Amber',
+    darkSwatch: 'linear-gradient(135deg, #fde68a 0%, #fbbf24 50%, #f97316 100%)',
+    lightSwatch: 'linear-gradient(135deg, #b45309 0%, #d97706 55%, #c2410c 100%)',
+    darkRing: '#fbbf24',
+    lightRing: '#b45309',
+  },
+  {
+    id: 'rose',
+    label: 'Rose',
+    darkSwatch: 'linear-gradient(135deg, #fecdd3 0%, #fb7185 50%, #ec4899 100%)',
+    lightSwatch: 'linear-gradient(135deg, #be123c 0%, #e11d48 55%, #be185d 100%)',
+    darkRing: '#fb7185',
+    lightRing: '#be123c',
+  },
+  {
+    id: 'indigo',
+    label: 'Cobalt',
+    darkSwatch: 'linear-gradient(135deg, #c7d2fe 0%, #818cf8 50%, #3b82f6 100%)',
+    lightSwatch: 'linear-gradient(135deg, #4338ca 0%, #4f46e5 55%, #1d4ed8 100%)',
+    darkRing: '#818cf8',
+    lightRing: '#4338ca',
+  },
+];
 
 function ToggleRow({
   label,
@@ -27,12 +85,14 @@ function ToggleRow({
         role="switch"
         aria-checked={checked}
         onClick={() => onChange(!checked)}
-        className={`w-12 h-6 rounded-full transition-colors p-0.5 shrink-0 ${
-          checked ? 'bg-cyan shadow-[0_0_14px_rgba(0,240,255,0.45)]' : 'bg-white/15'
+        className={`w-12 h-6 rounded-full transition-all p-0.5 shrink-0 ${
+          checked
+            ? 'bg-cyan shadow-[0_0_12px_rgb(var(--accent-cyan)/0.38)]'
+            : 'bg-white/15 border border-[var(--border-subtle)]'
         }`}
       >
         <div
-          className={`w-5 h-5 rounded-full bg-void transition-transform ${
+          className={`w-5 h-5 rounded-full bg-white shadow-sm transition-transform ${
             checked ? 'translate-x-6' : 'translate-x-0'
           }`}
         />
@@ -122,6 +182,65 @@ export function SettingsPage() {
           checked={state.preferences.theme === 'dark'}
           onChange={(v) => updatePreferences({ theme: v ? 'dark' : 'light' })}
         />
+
+        {/* Color Theme Palette */}
+        <div className="py-4 border-b border-[var(--border-subtle)] space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <div className="text-sm font-semibold">Color Palette</div>
+              <div className="text-xs text-[var(--text-muted)] mt-0.5">
+                Pick an accent theme tuned for both dark and light modes.
+              </div>
+            </div>
+            <span className="text-[11px] font-semibold capitalize text-cyan px-2.5 py-0.5 rounded-full bg-cyan/10 border border-cyan/25">
+              {PALETTES.find((p) => p.id === (state.preferences.accentPalette ?? 'cyan'))?.label ?? 'Ocean'}
+            </span>
+          </div>
+          <div
+            role="radiogroup"
+            aria-label="Color palette"
+            className="grid grid-cols-3 sm:grid-cols-6 gap-2.5"
+          >
+            {PALETTES.map((p) => {
+              const active = (state.preferences.accentPalette ?? 'cyan') === p.id;
+              const isLight = state.preferences.theme === 'light';
+              const swatch = isLight ? p.lightSwatch : p.darkSwatch;
+              const ring = isLight ? p.lightRing : p.darkRing;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => updatePreferences({ accentPalette: p.id })}
+                  className={`group flex flex-col items-center gap-2 rounded-2xl p-3 border transition-all ${
+                    active
+                      ? 'bg-cyan/10 border-cyan/50 shadow-[0_8px_22px_-12px_rgb(var(--accent-cyan)/0.55)]'
+                      : 'bg-white/[0.03] border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:bg-white/[0.06]'
+                  }`}
+                >
+                  <span
+                    className="relative flex h-9 w-9 items-center justify-center rounded-full transition-transform group-hover:scale-110"
+                    style={{
+                      background: swatch,
+                      boxShadow: active ? `0 0 0 2px var(--bg-surface), 0 0 0 4px ${ring}` : 'inset 0 1px 0 rgba(255,255,255,0.4)',
+                    }}
+                  >
+                    {active && (
+                      <Check
+                        className="h-4 w-4 stroke-[3]"
+                        style={{ color: isLight ? '#ffffff' : '#090b12' }}
+                      />
+                    )}
+                  </span>
+                  <span className={`text-[11px] font-medium ${active ? 'text-[var(--text-primary)] font-semibold' : 'text-[var(--text-secondary)]'}`}>
+                    {p.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
         <ToggleRow
           label="Reduced Motion"
           description="Minimizes animations for accessibility and battery savings."

@@ -424,7 +424,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#05060c] text-white relative overflow-hidden">
+    <div className="force-dark min-h-screen w-full bg-[#05060c] text-white relative overflow-hidden">
       {/* Floating pill navbar matching LandingPage (no auth buttons during auth phase) */}
       <header className="fixed top-3 inset-x-3 z-50 mx-auto max-w-5xl flex items-center justify-center rounded-full border border-white/15 bg-black/50 backdrop-blur-xl px-5 py-2.5">
         <button

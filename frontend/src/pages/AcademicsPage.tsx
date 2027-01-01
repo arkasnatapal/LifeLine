@@ -55,11 +55,11 @@ export function AcademicsPage() {
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chartData}>
-                <XAxis dataKey="name" stroke="#94A3B8" fontSize={12} tickLine={false} axisLine={false} />
-                <YAxis stroke="#94A3B8" fontSize={12} tickLine={false} axisLine={false} />
-                <Tooltip contentStyle={CHART_TOOLTIP_STYLE} cursor={{ fill: 'rgba(255,255,255,0.04)' }} />
-                <Bar dataKey="Target" fill="rgba(255,255,255,0.14)" radius={[8, 8, 0, 0]} />
-                <Bar dataKey="Logged" fill="#00F0FF" radius={[8, 8, 0, 0]} />
+                <XAxis dataKey="name" stroke="var(--chart-axis)" fontSize={12} tickLine={false} axisLine={false} />
+                <YAxis stroke="var(--chart-axis)" fontSize={12} tickLine={false} axisLine={false} />
+                <Tooltip contentStyle={CHART_TOOLTIP_STYLE} cursor={{ fill: 'var(--chart-cursor)' }} />
+                <Bar dataKey="Target" fill="var(--chart-target)" radius={[8, 8, 0, 0]} />
+                <Bar dataKey="Logged" fill="rgb(var(--accent-cyan))" radius={[8, 8, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

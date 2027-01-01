@@ -148,7 +148,8 @@ export function LifelineProvider({ children }: { children: React.ReactNode }) {
     root.classList.toggle('dark', state.preferences.theme === 'dark');
     root.classList.toggle('light', state.preferences.theme === 'light');
     root.classList.toggle('reduced-motion', state.preferences.reducedMotion);
-  }, [state.preferences.theme, state.preferences.reducedMotion]);
+    root.dataset.palette = state.preferences.accentPalette ?? 'cyan';
+  }, [state.preferences.theme, state.preferences.reducedMotion, state.preferences.accentPalette]);
 
   const notify = useCallback((title: string, tone: ToastMessage['tone'] = 'success') => {
     const id = uid('toast');

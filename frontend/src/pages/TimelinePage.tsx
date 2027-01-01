@@ -2,7 +2,13 @@ import { useLifeline } from '@/store/LifelineContext';
 import { CATEGORY_META, formatMinutes } from '@/lib/utils';
 import { PageHero } from '@/components/VibeHero';
 
-const STATUS_COLOR: Record<string, string> = { completed: '#2dd4bf', ongoing: '#22d3ee', paused: '#38bdf8', planned: '#64748b', missed: '#fbbf24' };
+const STATUS_COLOR: Record<string, string> = {
+  completed: 'rgb(var(--accent-teal))',
+  ongoing: 'rgb(var(--accent-cyan))',
+  paused: 'rgb(var(--accent-sky))',
+  planned: 'rgb(var(--accent-slate))',
+  missed: 'rgb(var(--accent-amber))',
+};
 
 export function TimelinePage() {
   const { state, updateActivityStatus } = useLifeline();
@@ -31,7 +37,7 @@ export function TimelinePage() {
                   <div className="hidden sm:block w-14 shrink-0 pt-4 text-right text-sm font-semibold tabular-nums">{act.startTime}</div>
                   <div aria-hidden="true" className="flex flex-col items-center">
                     <span className="mt-5 h-3.5 w-3.5 shrink-0 rounded-full" style={{ background: color, boxShadow: act.status === 'ongoing' ? `0 0 14px ${color}` : undefined }} />
-                    {i < all.length - 1 && <span className="mt-1 w-px flex-1 bg-gradient-to-b from-cyan/50 to-sky-500/10" />}
+                    {i < all.length - 1 && <span className="mt-1 w-px flex-1 bg-gradient-to-b from-cyan/50 to-sky/10" />}
                   </div>
                   <div className="flex-1 min-w-0 pb-3">
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-white/[0.03] p-4 hover:border-cyan/40 transition-colors">
@@ -68,7 +74,7 @@ export function TimelinePage() {
               <div className="relative h-28 w-28 shrink-0">
                 <svg viewBox="0 0 100 100" className="-rotate-90" fill="none" strokeWidth="9" strokeLinecap="round" aria-hidden="true">
                   <circle cx="50" cy="50" r="43" stroke="currentColor" opacity="0.1" />
-                  {pct > 0 && <circle cx="50" cy="50" r="43" stroke="#22d3ee" pathLength={100} strokeDasharray={`${pct} 100`} />}
+                  {pct > 0 && <circle cx="50" cy="50" r="43" stroke="rgb(var(--accent-cyan))" pathLength={100} strokeDasharray={`${pct} 100`} />}
                 </svg>
                 <span className="absolute inset-0 flex items-center justify-center font-hero text-2xl font-extrabold">{pct}%</span>
               </div>
@@ -87,7 +93,7 @@ export function TimelinePage() {
                   <div key={key}>
                     <div className="flex justify-between text-xs"><span>{cat.label}</span><span className="text-[var(--text-muted)] tabular-nums">{formatMinutes(min)}</span></div>
                     <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/[0.08]">
-                      <div className="h-full rounded-full bg-gradient-to-r from-cyan-300 to-sky-500" style={{ width: `${total ? (min / total) * 100 : 0}%` }} />
+                      <div className="h-full rounded-full" style={{ width: `${total ? (min / total) * 100 : 0}%`, background: 'var(--brand-btn-grad)' }} />
                     </div>
                   </div>
                 );

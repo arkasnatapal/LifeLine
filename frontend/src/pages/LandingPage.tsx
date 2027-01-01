@@ -132,7 +132,7 @@ export function LandingPage() {
   const btn = 'rounded-full px-7 py-3.5 font-bold transition-transform hover:scale-105 active:scale-95';
 
   return (
-    <div ref={root} className="relative min-h-screen overflow-x-clip bg-black text-white">
+    <div ref={root} className="force-dark relative min-h-screen overflow-x-clip bg-black text-white">
       <Cinema />
 
       <header className="fixed top-3 inset-x-3 z-40 mx-auto max-w-5xl flex items-center justify-between rounded-full border border-white/15 bg-black/50 backdrop-blur-xl px-5 py-2">

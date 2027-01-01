@@ -10,6 +10,7 @@ export const INITIAL_DEMO_STATE: LifelineState = {
     email: 'arjun@lifeline.local',
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata',
     theme: 'dark',
+    accentPalette: 'cyan',
     reducedMotion: false,
     aiTone: 'calm_supportive',
     aiOrbVisible: true,

@@ -41,11 +41,11 @@ export function AnalyticsPage() {
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={state.weeklyTrends}>
-                <XAxis dataKey="day" stroke="#94A3B8" fontSize={12} tickLine={false} axisLine={false} />
-                <YAxis stroke="#94A3B8" fontSize={12} tickLine={false} axisLine={false} />
+                <XAxis dataKey="day" stroke="var(--chart-axis)" fontSize={12} tickLine={false} axisLine={false} />
+                <YAxis stroke="var(--chart-axis)" fontSize={12} tickLine={false} axisLine={false} />
                 <Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
-                <Line type="monotone" dataKey="sleepHours" name="Sleep (h)" stroke="#3B82F6" strokeWidth={2.5} dot={{ r: 3.5, fill: '#3B82F6' }} />
-                <Line type="monotone" dataKey="studyHours" name="Study (h)" stroke="#00F0FF" strokeWidth={2.5} dot={{ r: 3.5, fill: '#00F0FF' }} />
+                <Line type="monotone" dataKey="sleepHours" name="Sleep (h)" stroke="rgb(var(--accent-sky))" strokeWidth={2.5} dot={{ r: 3.5, fill: 'rgb(var(--accent-sky))' }} />
+                <Line type="monotone" dataKey="studyHours" name="Study (h)" stroke="rgb(var(--accent-cyan))" strokeWidth={2.5} dot={{ r: 3.5, fill: 'rgb(var(--accent-cyan))' }} />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -59,11 +59,11 @@ export function AnalyticsPage() {
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={state.weeklyTrends}>
-                <XAxis dataKey="day" stroke="#94A3B8" fontSize={12} tickLine={false} axisLine={false} />
-                <YAxis stroke="#94A3B8" fontSize={12} tickLine={false} axisLine={false} />
-                <Tooltip contentStyle={CHART_TOOLTIP_STYLE} cursor={{ fill: 'rgba(255,255,255,0.04)' }} />
-                <Bar dataKey="studyHours" name="Study (h)" fill="#00F0FF" radius={[8, 8, 0, 0]} />
-                <Bar dataKey="gamingHours" name="Gaming (h)" fill="#94A3B8" radius={[8, 8, 0, 0]} />
+                <XAxis dataKey="day" stroke="var(--chart-axis)" fontSize={12} tickLine={false} axisLine={false} />
+                <YAxis stroke="var(--chart-axis)" fontSize={12} tickLine={false} axisLine={false} />
+                <Tooltip contentStyle={CHART_TOOLTIP_STYLE} cursor={{ fill: 'var(--chart-cursor)' }} />
+                <Bar dataKey="studyHours" name="Study (h)" fill="rgb(var(--accent-cyan))" radius={[8, 8, 0, 0]} />
+                <Bar dataKey="gamingHours" name="Gaming (h)" fill="rgb(var(--accent-slate))" radius={[8, 8, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -78,11 +78,11 @@ export function AnalyticsPage() {
         <div className="h-64">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={state.weeklyTrends}>
-              <XAxis dataKey="day" stroke="#94A3B8" fontSize={12} tickLine={false} axisLine={false} />
-              <YAxis domain={[0, 10]} stroke="#94A3B8" fontSize={12} tickLine={false} axisLine={false} />
+              <XAxis dataKey="day" stroke="var(--chart-axis)" fontSize={12} tickLine={false} axisLine={false} />
+              <YAxis domain={[0, 10]} stroke="var(--chart-axis)" fontSize={12} tickLine={false} axisLine={false} />
               <Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
-              <Line type="monotone" dataKey="mood" name="Mood" stroke="#5EEAD4" strokeWidth={2.5} dot={{ r: 3.5, fill: '#5EEAD4' }} />
-              <Line type="monotone" dataKey="energy" name="Energy" stroke="#00F0FF" strokeWidth={2.5} dot={{ r: 3.5, fill: '#00F0FF' }} />
+              <Line type="monotone" dataKey="mood" name="Mood" stroke="rgb(var(--accent-teal))" strokeWidth={2.5} dot={{ r: 3.5, fill: 'rgb(var(--accent-teal))' }} />
+              <Line type="monotone" dataKey="energy" name="Energy" stroke="rgb(var(--accent-cyan))" strokeWidth={2.5} dot={{ r: 3.5, fill: 'rgb(var(--accent-cyan))' }} />
             </LineChart>
           </ResponsiveContainer>
         </div>

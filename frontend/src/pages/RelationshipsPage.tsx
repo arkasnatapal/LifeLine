@@ -85,7 +85,7 @@ export function RelationshipsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {state.people.map((p) => (
               <div key={p.id} className="lifeline-glass p-5 flex items-start gap-3.5">
-                <div className="h-10 w-10 shrink-0 rounded-full bg-gradient-to-br from-cyan/30 via-sky-400/30 to-cyan/25 border border-white/20 flex items-center justify-center font-hero font-bold text-sm">
+                <div className="h-10 w-10 shrink-0 rounded-full bg-gradient-to-br from-cyan/30 via-sky/25 to-cyan/15 border border-cyan/25 flex items-center justify-center font-hero font-bold text-sm text-cyan">
                   {p.name.slice(0, 1).toUpperCase()}
                 </div>
                 <div className="flex-1 min-w-0">

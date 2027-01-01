@@ -13,13 +13,14 @@ export function LifePulseRing({ pulse }: { pulse: DailyPulseMetrics }) {
       <svg
         width={size}
         height={size}
-        className="-rotate-90 drop-shadow-[0_0_14px_rgba(0,240,255,0.28)]"
+        className="-rotate-90"
+        style={{ filter: 'drop-shadow(0 0 14px rgb(var(--accent-cyan) / 0.24))' }}
       >
         <defs>
           <linearGradient id="lifelinePulseGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#a5f3fc" />
-            <stop offset="55%" stopColor="#22d3ee" />
-            <stop offset="100%" stopColor="#0ea5e9" />
+            <stop offset="0%" style={{ stopColor: 'var(--pulse-from)' }} />
+            <stop offset="55%" style={{ stopColor: 'var(--pulse-mid)' }} />
+            <stop offset="100%" style={{ stopColor: 'var(--pulse-to)' }} />
           </linearGradient>
         </defs>
         <circle

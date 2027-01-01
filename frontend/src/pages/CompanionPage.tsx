@@ -12,7 +12,8 @@ const SOURCES = [
 ] as const;
 const CSS = `
 .cp-msg { animation: cp-in .45s cubic-bezier(.2,.9,.3,1) both; }
-.cp-orb { background: conic-gradient(from 0deg,#a5f3fc,#22d3ee,#0ea5e9,#2dd4bf,#a5f3fc); animation: cp-spin 9s linear infinite, cp-morph 7s ease-in-out infinite; }
+.cp-orb { background: var(--brand-orb-grad); animation: cp-spin 9s linear infinite, cp-morph 7s ease-in-out infinite; }
+html.light .cp-orb { box-shadow: 0 16px 40px -14px rgb(var(--accent-cyan) / 0.45); }
 .cp-dot { animation: cp-dot 1.1s ease-in-out infinite; }
 @keyframes cp-in { from { opacity:0; transform:translateY(14px); } }
 @keyframes cp-spin { to { rotate:360deg; } }
@@ -168,7 +169,14 @@ export function CompanionPage() {
           </button>
           <button onClick={() => setMemoryOpen(true)} className="lifeline-btn-ghost py-1.5 px-3.5 text-xs">
             <Brain className="w-4 h-4 text-cyan" /> Memory
-            {pending > 0 && <span className="min-w-5 rounded-full bg-cyan-300 px-1.5 text-[10px] font-bold text-slate-950">{pending}</span>}
+            {pending > 0 && (
+              <span
+                className="min-w-5 rounded-full px-1.5 text-[10px] font-bold"
+                style={{ background: 'var(--brand-btn-grad)', color: 'var(--brand-btn-fg)' }}
+              >
+                {pending}
+              </span>
+            )}
           </button>
         </div>
       </div>
@@ -181,11 +189,17 @@ export function CompanionPage() {
               <div aria-hidden="true" className="relative mx-auto h-20 w-20 lg:h-28 lg:w-28">
                 <div className="cp-orb absolute inset-0 blur-2xl opacity-60" />
                 <div className="cp-orb absolute inset-2" />
-                <Sparkles className="absolute inset-0 m-auto w-8 h-8 text-slate-950" />
+                <Sparkles className="absolute inset-0 m-auto w-8 h-8" style={{ color: 'var(--brand-btn-fg)' }} />
               </div>
               <p className="mt-6 text-sm text-[var(--text-muted)]">{hello}, {state.preferences.displayName}</p>
               <h1 className="mt-1 font-hero font-extrabold text-3xl md:text-5xl tracking-tighter">
-                What’s on your <span className="font-editorial tracking-normal bg-gradient-to-r from-cyan-300 to-sky-500 bg-clip-text text-transparent pr-1">mind?</span>
+                What’s on your{' '}
+                <span
+                  className="font-editorial tracking-normal bg-clip-text text-transparent pr-1"
+                  style={{ backgroundImage: 'linear-gradient(95deg, var(--hero-accent-from), var(--hero-accent-to))' }}
+                >
+                  mind?
+                </span>
               </h1>
               <div className="mt-7 hidden lg:grid grid-cols-2 gap-3 text-left">
                 {QUICK_PROMPTS.map(([label, prompt]) => (
@@ -205,13 +219,16 @@ export function CompanionPage() {
           {messages.map((msg) =>
             msg.role === 'user' ? (
               <div key={msg.id} className="cp-msg flex flex-col items-end gap-1">
-                <p className="max-w-[85%] whitespace-pre-wrap rounded-3xl rounded-br-lg border border-cyan/30 bg-gradient-to-br from-cyan/20 to-sky-500/10 px-5 py-3 text-[15px] leading-relaxed">{msg.content}</p>
+                <p className="max-w-[85%] whitespace-pre-wrap rounded-3xl rounded-br-lg border border-cyan/30 bg-gradient-to-br from-cyan/20 to-sky/10 px-5 py-3 text-[15px] leading-relaxed">{msg.content}</p>
                 <span className="text-[11px] text-[var(--text-muted)]">{msg.timestamp}</span>
               </div>
             ) : (
               <div key={msg.id} className="cp-msg flex gap-3.5">
-                <div className="hidden sm:flex h-8 w-8 shrink-0 rounded-full bg-gradient-to-br from-cyan-300 to-sky-500 items-center justify-center">
-                  <Sparkles className="w-4 h-4 text-slate-950" />
+                <div
+                  className="hidden sm:flex h-8 w-8 shrink-0 rounded-full items-center justify-center"
+                  style={{ background: 'var(--brand-btn-grad)' }}
+                >
+                  <Sparkles className="w-4 h-4" style={{ color: 'var(--brand-btn-fg)' }} />
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="whitespace-pre-wrap break-words text-[15px] leading-7">{msg.content}</p>
@@ -277,7 +294,13 @@ export function CompanionPage() {
             aria-label="Message"
             className="flex-1 min-w-0 resize-none bg-transparent py-2 text-base lg:text-[15px] leading-5 !outline-none placeholder:text-[var(--text-muted)]"
           />
-          <button type="submit" disabled={!input.trim()} aria-label="Send" className="h-9 w-9 shrink-0 rounded-full flex items-center justify-center bg-gradient-to-br from-cyan-300 to-sky-500 text-slate-950 disabled:opacity-30 transition-opacity">
+          <button
+            type="submit"
+            disabled={!input.trim()}
+            aria-label="Send"
+            style={{ background: 'var(--brand-btn-grad)', color: 'var(--brand-btn-fg)' }}
+            className="h-9 w-9 shrink-0 rounded-full flex items-center justify-center disabled:opacity-30 transition-opacity"
+          >
             <ArrowUp className="w-4 h-4" />
           </button>
         </form>

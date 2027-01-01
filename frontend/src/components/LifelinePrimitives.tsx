@@ -51,7 +51,7 @@ export function PortalAtmosphere() {
   return (
     <div aria-hidden="true" className="fixed inset-0 pointer-events-none overflow-hidden z-0">
       <div className="animate-aurora absolute -top-44 left-[12%] h-[420px] w-[420px] rounded-full bg-cyan/[0.08] blur-[130px]" />
-      <div className="animate-aurora absolute -bottom-44 right-[8%] h-[460px] w-[460px] rounded-full bg-sky-500/[0.11] blur-[140px]" />
+      <div className="animate-aurora absolute -bottom-44 right-[8%] h-[460px] w-[460px] rounded-full bg-sky/[0.11] blur-[140px]" />
     </div>
   );
 }
@@ -69,7 +69,7 @@ export function EmptyState({
 }) {
   return (
     <div className="py-12 px-6 text-center flex flex-col items-center justify-center rounded-[2rem] border border-[var(--border-subtle)] bg-gradient-to-br from-cyan/[0.06] to-transparent">
-      <div className="h-14 w-14 rounded-[40%] rotate-6 border border-cyan/30 bg-gradient-to-br from-cyan/25 to-sky-500/5 flex items-center justify-center mb-4">
+      <div className="h-14 w-14 rounded-[40%] rotate-6 border border-cyan/30 bg-gradient-to-br from-cyan/25 to-sky/10 flex items-center justify-center mb-4">
         <Icon className="w-6 h-6 text-cyan" />
       </div>
       <h4 className="font-hero font-bold text-lg">{title}</h4>

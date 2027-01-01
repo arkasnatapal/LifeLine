@@ -40,15 +40,28 @@ export function PageHero({ eyebrow, lead, accent, description, right }: Props) {
         <p className="text-sm text-[var(--text-muted)]">{eyebrow.split(' · ')[0]}</p>
         <h1 className="mt-2 font-hero font-extrabold text-4xl md:text-6xl leading-[1.02] tracking-tighter">
           {lead}{' '}
-          <span className="font-editorial tracking-normal bg-gradient-to-r from-cyan-300 via-cyan-400 to-sky-500 bg-clip-text text-transparent pr-1">{accent}</span>
+          <span
+            className="font-editorial tracking-normal bg-clip-text text-transparent pr-1"
+            style={{
+              backgroundImage: 'linear-gradient(95deg, var(--hero-accent-from), var(--hero-accent-via) 52%, var(--hero-accent-to))',
+            }}
+          >
+            {accent}
+          </span>
         </h1>
         {description && <p className="mt-3 max-w-xl text-sm md:text-base text-[var(--text-secondary)]">{description}</p>}
         {right && <div className="mt-5 flex flex-wrap items-center gap-3">{right}</div>}
       </div>
       <div aria-hidden="true" className="ll-float hidden md:block relative shrink-0 h-40 w-40 lg:h-48 lg:w-48">
-        <span className="absolute inset-0 rounded-[42%] rotate-12 bg-gradient-to-br from-cyan-300/30 via-sky-500/10 to-transparent border border-cyan-300/25" />
-        <span className="absolute inset-5 rounded-full border border-[var(--border-subtle)] bg-white/[0.04] backdrop-blur-xl" />
-        <svg viewBox="0 0 100 100" className="ll-art absolute inset-11 lg:inset-14 overflow-visible" fill="none" stroke="#22d3ee" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+        <span
+          className="absolute inset-0 rounded-[42%] rotate-12 border"
+          style={{
+            background: 'linear-gradient(135deg, rgb(var(--accent-cyan) / 0.22), rgb(var(--accent-sky) / 0.08) 55%, transparent)',
+            borderColor: 'rgb(var(--accent-cyan) / 0.28)',
+          }}
+        />
+        <span className="absolute inset-5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-glass)] backdrop-blur-xl" />
+        <svg viewBox="0 0 100 100" className="ll-art absolute inset-11 lg:inset-14 overflow-visible" fill="none" stroke="var(--c1, #22d3ee)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
           <path d={THEMES[accent] ?? HOME} pathLength={1} />
         </svg>
       </div>

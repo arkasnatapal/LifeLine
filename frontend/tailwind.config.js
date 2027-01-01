@@ -10,27 +10,27 @@ export default {
         surface: '#101424',
         elevated: '#161C30',
         cyan: {
-          DEFAULT: '#00F0FF',
-          soft: 'rgba(0, 240, 255, 0.14)',
+          DEFAULT: 'rgb(var(--accent-cyan) / <alpha-value>)',
+          soft: 'rgb(var(--accent-cyan) / 0.14)',
         },
         violet: {
-          DEFAULT: '#A855F7',
-          deep: '#7C3AED',
-          soft: 'rgba(168, 85, 247, 0.16)',
+          DEFAULT: 'rgb(var(--accent-violet) / <alpha-value>)',
+          deep: 'rgb(var(--accent-violet-deep) / <alpha-value>)',
+          soft: 'rgb(var(--accent-violet) / 0.16)',
         },
         mint: {
-          DEFAULT: '#34D399',
-          soft: 'rgba(52, 211, 153, 0.15)',
+          DEFAULT: 'rgb(var(--accent-mint) / <alpha-value>)',
+          soft: 'rgb(var(--accent-mint) / 0.15)',
         },
         amber: {
-          DEFAULT: '#FBBF24',
-          soft: 'rgba(251, 191, 36, 0.14)',
+          DEFAULT: 'rgb(var(--accent-amber) / <alpha-value>)',
+          soft: 'rgb(var(--accent-amber) / 0.14)',
         },
         rose: {
-          DEFAULT: '#FB7185',
+          DEFAULT: 'rgb(var(--accent-rose) / <alpha-value>)',
         },
         sky: {
-          DEFAULT: '#38BDF8',
+          DEFAULT: 'rgb(var(--accent-sky) / <alpha-value>)',
         },
         ink: {
           primary: '#F8FAFC',

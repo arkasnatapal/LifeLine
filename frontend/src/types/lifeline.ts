@@ -230,11 +230,14 @@ export interface SecurityPreferences {
   lastSignedInAt: string | null;
 }
 
+export type AccentPalette = 'cyan' | 'violet' | 'emerald' | 'amber' | 'rose' | 'indigo';
+
 export interface UserPreferences {
   displayName: string;
   email: string;
   timezone: string;
   theme: 'dark' | 'light';
+  accentPalette?: AccentPalette;
   reducedMotion: boolean;
   aiTone: 'calm_supportive' | 'concise_direct' | 'analytical' | 'warm_conversational';
   aiOrbVisible: boolean;

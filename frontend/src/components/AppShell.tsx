@@ -124,13 +124,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           aria-label={item.label}
           aria-current={active ? 'page' : undefined}
           className={cn(
-            'relative flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors',
+            'relative flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm border transition-all',
             compact && 'justify-center px-0',
-            active ? 'bg-cyan/10 font-semibold text-[var(--text-primary)]' : 'text-[var(--text-secondary)] hover:bg-white/[0.05] hover:text-[var(--text-primary)]',
+            active
+              ? 'bg-cyan/[0.12] border-cyan/25 font-semibold text-cyan shadow-[0_8px_24px_-14px_rgb(var(--accent-cyan)/0.65)]'
+              : 'border-transparent text-[var(--text-secondary)] hover:bg-cyan/[0.06] hover:text-[var(--text-primary)]',
           )}
         >
-          {active && <span aria-hidden="true" className="absolute left-0 top-2 bottom-2 w-0.5 rounded-full bg-cyan" />}
-          <Icon className={cn('h-[18px] w-[18px] shrink-0', active && 'text-cyan')} />
+          {active && (
+            <span
+              aria-hidden="true"
+              className="absolute left-0 top-2 bottom-2 w-0.5 rounded-full bg-cyan"
+              style={{ boxShadow: '0 0 10px rgb(var(--accent-cyan) / 0.7)' }}
+            />
+          )}
+          <Icon className={cn('h-[18px] w-[18px] shrink-0 transition-colors', active && 'text-cyan')} />
           {!compact && <span className="truncate">{item.label}</span>}
         </button>
       );
@@ -141,11 +149,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <PortalAtmosphere />
 
       {/* Desktop Sidebar */}
-      <aside className={cn('ll-bar hidden lg:flex flex-col shrink-0 sticky top-0 z-40 h-screen border-r border-[var(--border-subtle)] bg-[var(--bg-secondary)]/80 transition-[width] duration-200', collapsed ? 'w-[72px]' : 'w-[240px]')}>
+      <aside className={cn('ll-bar ll-sidebar hidden lg:flex flex-col shrink-0 sticky top-0 z-40 h-screen border-r border-[var(--border-subtle)] transition-[width] duration-200', collapsed ? 'w-[72px]' : 'w-[240px]')}>
         <div className={cn('flex h-16 shrink-0 items-center border-b border-[var(--border-subtle)] px-4', collapsed ? 'justify-center px-0' : 'justify-between')}>
           {!collapsed && (
             <button onClick={() => handleNav('overview')} className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-300 to-sky-500"><Sparkles className="h-4 w-4 text-slate-950" /></span>
+              <span
+                className="flex h-8 w-8 items-center justify-center rounded-lg"
+                style={{ background: 'var(--brand-btn-grad)' }}
+              >
+                <Sparkles className="h-4 w-4" style={{ color: 'var(--brand-btn-fg)' }} />
+              </span>
               <span className="font-hero text-sm font-extrabold tracking-[0.14em]">LIFELINE</span>
             </button>
           )}
@@ -164,8 +177,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </nav>
 
         <div className="border-t border-[var(--border-subtle)] p-3">
-          <button onClick={() => handleNav('settings')} aria-label="Profile and settings" className={cn('flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-white/[0.05]', collapsed && 'justify-center')}>
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-cyan/40 bg-cyan/15 text-xs font-bold">{state.preferences.displayName.slice(0, 1).toUpperCase()}</span>
+          <button onClick={() => handleNav('settings')} aria-label="Profile and settings" className={cn('flex w-full items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-cyan/[0.06]', collapsed && 'justify-center')}>
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-cyan/40 bg-cyan/15 text-xs font-bold text-cyan">{state.preferences.displayName.slice(0, 1).toUpperCase()}</span>
             {!collapsed && (
               <span className="min-w-0">
                 <span className="block truncate text-sm font-semibold">{state.preferences.displayName}</span>
@@ -181,7 +194,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {mobileMenuOpen && (
           <div className="fixed inset-0 z-50 flex lg:hidden">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setMobileMenuOpen(false)} />
-            <motion.div initial={{ x: '-100%' }} animate={{ x: 0 }} exit={{ x: '-100%' }} transition={{ duration: 0.22, ease: 'easeOut' }} className="relative z-10 flex h-full w-72 max-w-[84vw] flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-secondary)] p-3">
+            <motion.div initial={{ x: '-100%' }} animate={{ x: 0 }} exit={{ x: '-100%' }} transition={{ duration: 0.22, ease: 'easeOut' }} className="ll-bar ll-sidebar relative z-10 flex h-full w-72 max-w-[84vw] flex-col border-r border-[var(--border-subtle)] p-3">
               <div className="mb-3 flex items-center justify-between px-3 py-1">
                 <span className="font-hero text-sm font-extrabold tracking-[0.14em]">LIFELINE</span>
                 <button onClick={() => setMobileMenuOpen(false)} aria-label="Close menu" className="rounded-lg p-2 hover:bg-white/[0.06]"><X className="h-4 w-4" /></button>

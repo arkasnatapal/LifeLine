@@ -154,17 +154,17 @@ export function OverviewPage() {
                     style={{
                       backgroundColor:
                         act.status === 'completed'
-                          ? '#34D399'
+                          ? 'rgb(var(--accent-mint))'
                           : act.status === 'ongoing'
-                            ? '#00F0FF'
+                            ? 'rgb(var(--accent-cyan))'
                             : act.status === 'missed'
-                              ? '#FBBF24'
-                              : 'rgba(255,255,255,0.22)',
+                              ? 'rgb(var(--accent-amber))'
+                              : 'var(--border-strong)',
                       boxShadow:
                         act.status === 'ongoing'
-                          ? '0 0 10px #00F0FF'
+                          ? '0 0 10px rgb(var(--accent-cyan) / 0.55)'
                           : act.status === 'completed'
-                            ? '0 0 8px rgba(52,211,153,0.45)'
+                            ? '0 0 8px rgb(var(--accent-mint) / 0.4)'
                             : undefined,
                     }}
                   />

@@ -15,7 +15,9 @@
 }
 
 @layer base {
-  :root {
+  :root,
+  html.dark,
+  .force-dark {
     --bg-main: #030408;
     --bg-secondary: #080a12;
     --bg-surface: #0b0d17;
@@ -31,24 +33,203 @@
     --bubble-user-bg: #ffffff;
     --bubble-user-fg: #030408;
     --bubble-ai-bg: rgba(255, 255, 255, 0.08);
+    /* Accent RGB channels — vivid luminous tones on obsidian */
+    --accent-cyan: 0 240 255;
+    --accent-sky: 56 189 248;
+    --accent-violet: 168 85 247;
+    --accent-violet-deep: 124 58 237;
+    --accent-mint: 52 211 153;
+    --accent-amber: 251 191 36;
+    --accent-rose: 251 113 133;
+    --accent-teal: 94 234 212;
+    --accent-indigo: 129 140 248;
+    --accent-slate: 203 213 225;
+    --chart-axis: #94a3b8;
+    --chart-cursor: rgba(255, 255, 255, 0.05);
+    --chart-target: rgba(255, 255, 255, 0.14);
+    --chart-tooltip-bg: rgba(11, 13, 23, 0.94);
+    --chart-tooltip-border: rgba(255, 255, 255, 0.16);
+    --hero-accent-from: #67e8f9;
+    --hero-accent-via: #22d3ee;
+    --hero-accent-to: #0ea5e9;
+    --pulse-from: #a5f3fc;
+    --pulse-mid: #22d3ee;
+    --pulse-to: #0ea5e9;
+    --brand-btn-grad: linear-gradient(115deg, #67e8f9, #22d3ee 45%, #38bdf8);
+    --brand-btn-fg: #04131a;
+    --brand-orb-grad: conic-gradient(from 0deg, #a5f3fc, #22d3ee, #0ea5e9, #2dd4bf, #a5f3fc);
+    --bg-glow-1: rgba(0, 240, 255, 0.12);
+    --bg-glow-2: rgba(14, 165, 233, 0.1);
   }
 
+  /* Morning Porcelain & Deep Ocean Teal — high-contrast daylight glass */
   html.light {
-    --bg-main: #f3f5fa;
-    --bg-secondary: #ffffff;
+    --bg-main: #edf2f7;
+    --bg-secondary: #f6f9fc;
     --bg-surface: #ffffff;
-    --bg-glass: rgba(255, 255, 255, 0.84);
-    --border-subtle: rgba(11, 13, 23, 0.11);
-    --border-strong: rgba(11, 13, 23, 0.22);
-    --text-primary: #090b12;
-    --text-secondary: rgba(9, 11, 18, 0.72);
-    --text-muted: rgba(9, 11, 18, 0.52);
-    --surface-highlight: rgba(9, 11, 18, 0.04);
-    --cta-bg: #090b12;
+    --bg-glass: rgba(255, 255, 255, 0.8);
+    --border-subtle: rgba(11, 23, 38, 0.1);
+    --border-strong: rgba(11, 23, 38, 0.2);
+    --text-primary: #0b1726;
+    --text-secondary: rgba(11, 23, 38, 0.74);
+    --text-muted: rgba(11, 23, 38, 0.56);
+    --surface-highlight: rgba(11, 23, 38, 0.045);
+    --cta-bg: #0e7490;
     --cta-fg: #ffffff;
-    --bubble-user-bg: #090b12;
+    --bubble-user-bg: #0e7490;
     --bubble-user-fg: #ffffff;
-    --bubble-ai-bg: rgba(9, 11, 18, 0.06);
+    --bubble-ai-bg: rgba(11, 23, 38, 0.055);
+    /* Deep jewel-toned RGB channels — WCAG AA readable on porcelain/white */
+    --accent-cyan: 14 116 144;        /* #0E7490 Ocean Teal */
+    --accent-sky: 3 105 161;          /* #0369A1 Cerulean */
+    --accent-violet: 109 40 217;      /* #6D28D9 Royal Iris */
+    --accent-violet-deep: 91 33 182;  /* #5B21B6 Deep Iris */
+    --accent-mint: 15 118 110;        /* #0F766E Botanical Teal */
+    --accent-amber: 180 83 9;         /* #B45309 Warm Ochre */
+    --accent-rose: 190 18 60;         /* #BE123C Deep Berry */
+    --accent-teal: 13 148 136;        /* #0D9488 Sea Teal */
+    --accent-indigo: 67 56 202;       /* #4338CA Indigo */
+    --accent-slate: 71 85 105;        /* #475569 Slate */
+    --chart-axis: #475569;
+    --chart-cursor: rgba(14, 116, 144, 0.08);
+    --chart-target: rgba(11, 23, 38, 0.14);
+    --chart-tooltip-bg: rgba(255, 255, 255, 0.96);
+    --chart-tooltip-border: rgba(11, 23, 38, 0.14);
+    --hero-accent-from: #0e7490;
+    --hero-accent-via: #0284c7;
+    --hero-accent-to: #0f766e;
+    --pulse-from: #0891b2;
+    --pulse-mid: #0284c7;
+    --pulse-to: #0f766e;
+    --brand-btn-grad: linear-gradient(120deg, #0e7490 0%, #0284c7 58%, #0f766e 100%);
+    --brand-btn-fg: #ffffff;
+    --brand-orb-grad: conic-gradient(from 0deg, #0e7490, #0284c7, #0f766e, #38bdf8, #0e7490);
+    --bg-glow-1: rgba(14, 165, 233, 0.14);
+    --bg-glow-2: rgba(13, 148, 136, 0.11);
+  }
+
+  /* ── Custom User Accent Palettes (Dark mode) ── */
+  html[data-palette='violet'] {
+    --accent-cyan: 192 132 252;
+    --accent-sky: 168 85 247;
+    --accent-teal: 232 121 249;
+    --hero-accent-from: #e9d5ff; --hero-accent-via: #c084fc; --hero-accent-to: #a855f7;
+    --pulse-from: #e9d5ff; --pulse-mid: #c084fc; --pulse-to: #8b5cf6;
+    --brand-btn-grad: linear-gradient(115deg, #e9d5ff, #c084fc 48%, #a855f7);
+    --brand-btn-fg: #140724;
+    --brand-orb-grad: conic-gradient(from 0deg, #e9d5ff, #c084fc, #8b5cf6, #f0abfc, #e9d5ff);
+    --bg-glow-1: rgba(168, 85, 247, 0.14);
+    --bg-glow-2: rgba(139, 92, 246, 0.11);
+  }
+  html[data-palette='emerald'] {
+    --accent-cyan: 52 211 153;
+    --accent-sky: 45 212 191;
+    --accent-teal: 16 185 129;
+    --hero-accent-from: #a7f3d0; --hero-accent-via: #34d399; --hero-accent-to: #14b8a6;
+    --pulse-from: #a7f3d0; --pulse-mid: #34d399; --pulse-to: #0d9488;
+    --brand-btn-grad: linear-gradient(115deg, #6ee7b7, #34d399 48%, #2dd4bf);
+    --brand-btn-fg: #031912;
+    --brand-orb-grad: conic-gradient(from 0deg, #a7f3d0, #34d399, #14b8a6, #6ee7b7, #a7f3d0);
+    --bg-glow-1: rgba(16, 185, 129, 0.13);
+    --bg-glow-2: rgba(20, 184, 166, 0.1);
+  }
+  html[data-palette='amber'] {
+    --accent-cyan: 251 191 36;
+    --accent-sky: 245 158 11;
+    --accent-teal: 253 186 116;
+    --hero-accent-from: #fde68a; --hero-accent-via: #fbbf24; --hero-accent-to: #f97316;
+    --pulse-from: #fde68a; --pulse-mid: #fbbf24; --pulse-to: #f59e0b;
+    --brand-btn-grad: linear-gradient(115deg, #fde68a, #fbbf24 50%, #fb923c);
+    --brand-btn-fg: #1c1002;
+    --brand-orb-grad: conic-gradient(from 0deg, #fde68a, #fbbf24, #f97316, #fcd34d, #fde68a);
+    --bg-glow-1: rgba(251, 191, 36, 0.12);
+    --bg-glow-2: rgba(249, 115, 22, 0.09);
+  }
+  html[data-palette='rose'] {
+    --accent-cyan: 251 113 133;
+    --accent-sky: 244 114 182;
+    --accent-teal: 253 164 175;
+    --hero-accent-from: #fecdd3; --hero-accent-via: #fb7185; --hero-accent-to: #ec4899;
+    --pulse-from: #fecdd3; --pulse-mid: #fb7185; --pulse-to: #f43f5e;
+    --brand-btn-grad: linear-gradient(115deg, #fda4af, #fb7185 48%, #f472b6);
+    --brand-btn-fg: #21050d;
+    --brand-orb-grad: conic-gradient(from 0deg, #fecdd3, #fb7185, #ec4899, #fda4af, #fecdd3);
+    --bg-glow-1: rgba(251, 113, 133, 0.13);
+    --bg-glow-2: rgba(236, 72, 153, 0.09);
+  }
+  html[data-palette='indigo'] {
+    --accent-cyan: 129 140 248;
+    --accent-sky: 96 165 250;
+    --accent-teal: 165 180 252;
+    --hero-accent-from: #c7d2fe; --hero-accent-via: #818cf8; --hero-accent-to: #60a5fa;
+    --pulse-from: #c7d2fe; --pulse-mid: #818cf8; --pulse-to: #3b82f6;
+    --brand-btn-grad: linear-gradient(115deg, #c7d2fe, #818cf8 48%, #60a5fa);
+    --brand-btn-fg: #0b0e26;
+    --brand-orb-grad: conic-gradient(from 0deg, #c7d2fe, #818cf8, #3b82f6, #a5b4fc, #c7d2fe);
+    --bg-glow-1: rgba(99, 102, 241, 0.14);
+    --bg-glow-2: rgba(59, 130, 246, 0.11);
+  }
+
+  /* ── Custom User Accent Palettes (Light mode — deep WCAG AA jewel tones) ── */
+  html.light[data-palette='violet'] {
+    --accent-cyan: 109 40 217; --accent-sky: 124 58 237; --accent-teal: 147 51 234;
+    --cta-bg: #6d28d9; --bubble-user-bg: #6d28d9;
+    --chart-cursor: rgba(109, 40, 217, 0.08);
+    --hero-accent-from: #6d28d9; --hero-accent-via: #7c3aed; --hero-accent-to: #a21caf;
+    --pulse-from: #7c3aed; --pulse-mid: #6d28d9; --pulse-to: #a21caf;
+    --brand-btn-grad: linear-gradient(120deg, #6d28d9 0%, #7c3aed 56%, #9333ea 100%);
+    --brand-btn-fg: #ffffff;
+    --brand-orb-grad: conic-gradient(from 0deg, #6d28d9, #9333ea, #c026d3, #a855f7, #6d28d9);
+    --bg-glow-1: rgba(124, 58, 237, 0.12);
+    --bg-glow-2: rgba(168, 85, 247, 0.09);
+  }
+  html.light[data-palette='emerald'] {
+    --accent-cyan: 4 120 87; --accent-sky: 15 118 110; --accent-teal: 5 150 105;
+    --cta-bg: #047857; --bubble-user-bg: #047857;
+    --chart-cursor: rgba(4, 120, 87, 0.08);
+    --hero-accent-from: #047857; --hero-accent-via: #059669; --hero-accent-to: #0f766e;
+    --pulse-from: #059669; --pulse-mid: #047857; --pulse-to: #0f766e;
+    --brand-btn-grad: linear-gradient(120deg, #047857 0%, #059669 56%, #0f766e 100%);
+    --brand-btn-fg: #ffffff;
+    --brand-orb-grad: conic-gradient(from 0deg, #047857, #10b981, #0d9488, #059669, #047857);
+    --bg-glow-1: rgba(5, 150, 105, 0.12);
+    --bg-glow-2: rgba(13, 148, 136, 0.09);
+  }
+  html.light[data-palette='amber'] {
+    --accent-cyan: 180 83 9; --accent-sky: 194 65 12; --accent-teal: 217 119 6;
+    --cta-bg: #b45309; --bubble-user-bg: #b45309;
+    --chart-cursor: rgba(180, 83, 9, 0.09);
+    --hero-accent-from: #b45309; --hero-accent-via: #d97706; --hero-accent-to: #c2410c;
+    --pulse-from: #d97706; --pulse-mid: #b45309; --pulse-to: #ea580c;
+    --brand-btn-grad: linear-gradient(120deg, #b45309 0%, #d97706 54%, #ea580c 100%);
+    --brand-btn-fg: #ffffff;
+    --brand-orb-grad: conic-gradient(from 0deg, #b45309, #f59e0b, #ea580c, #d97706, #b45309);
+    --bg-glow-1: rgba(217, 119, 6, 0.11);
+    --bg-glow-2: rgba(234, 88, 12, 0.08);
+  }
+  html.light[data-palette='rose'] {
+    --accent-cyan: 190 18 60; --accent-sky: 190 24 93; --accent-teal: 225 29 72;
+    --cta-bg: #be123c; --bubble-user-bg: #be123c;
+    --chart-cursor: rgba(190, 18, 60, 0.08);
+    --hero-accent-from: #be123c; --hero-accent-via: #e11d48; --hero-accent-to: #be185d;
+    --pulse-from: #e11d48; --pulse-mid: #be123c; --pulse-to: #db2777;
+    --brand-btn-grad: linear-gradient(120deg, #be123c 0%, #e11d48 56%, #db2777 100%);
+    --brand-btn-fg: #ffffff;
+    --brand-orb-grad: conic-gradient(from 0deg, #be123c, #f43f5e, #db2777, #e11d48, #be123c);
+    --bg-glow-1: rgba(225, 29, 72, 0.11);
+    --bg-glow-2: rgba(219, 39, 119, 0.08);
+  }
+  html.light[data-palette='indigo'] {
+    --accent-cyan: 67 56 202; --accent-sky: 29 78 216; --accent-teal: 79 70 229;
+    --cta-bg: #4338ca; --bubble-user-bg: #4338ca;
+    --chart-cursor: rgba(67, 56, 202, 0.08);
+    --hero-accent-from: #4338ca; --hero-accent-via: #4f46e5; --hero-accent-to: #1d4ed8;
+    --pulse-from: #4f46e5; --pulse-mid: #4338ca; --pulse-to: #2563eb;
+    --brand-btn-grad: linear-gradient(120deg, #4338ca 0%, #4f46e5 56%, #2563eb 100%);
+    --brand-btn-fg: #ffffff;
+    --brand-orb-grad: conic-gradient(from 0deg, #4338ca, #6366f1, #2563eb, #4f46e5, #4338ca);
+    --bg-glow-1: rgba(79, 70, 229, 0.12);
+    --bg-glow-2: rgba(37, 99, 235, 0.09);
   }
 
   body {
@@ -60,16 +241,17 @@
 
   html.dark body {
     background-image:
-      radial-gradient(ellipse 68% 48% at 15% -5%, rgba(0, 240, 255, 0.11), transparent 58%),
-      radial-gradient(ellipse 62% 50% at 85% 6%, rgba(124, 58, 237, 0.13), transparent 58%),
-      radial-gradient(ellipse 55% 42% at 50% 100%, rgba(23, 37, 84, 0.35), transparent 65%);
+      radial-gradient(ellipse 68% 48% at 15% -5%, var(--bg-glow-1), transparent 58%),
+      radial-gradient(ellipse 62% 50% at 85% 6%, var(--bg-glow-2), transparent 58%),
+      radial-gradient(ellipse 55% 42% at 50% 100%, rgba(23, 37, 84, 0.28), transparent 65%);
     background-attachment: fixed;
   }
 
   html.light body {
     background-image:
-      radial-gradient(ellipse 70% 50% at 12% -8%, rgba(0, 240, 255, 0.12), transparent 58%),
-      radial-gradient(ellipse 60% 48% at 88% 4%, rgba(168, 85, 247, 0.1), transparent 58%);
+      radial-gradient(ellipse 72% 52% at 10% -6%, var(--bg-glow-1), transparent 58%),
+      radial-gradient(ellipse 60% 48% at 90% 6%, var(--bg-glow-2), transparent 56%),
+      radial-gradient(ellipse 56% 42% at 50% 102%, rgba(99, 102, 241, 0.05), transparent 62%);
     background-attachment: fixed;
   }
 }
@@ -88,17 +270,17 @@
     border-color: rgba(255, 255, 255, 0.24);
   }
   html.light .lifeline-card {
-    background: linear-gradient(155deg, rgba(255, 255, 255, 0.96), rgba(248, 250, 255, 0.92));
-    box-shadow: 0 14px 36px rgba(15, 23, 42, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.94), rgba(247, 250, 253, 0.88));
+    box-shadow: 0 14px 36px -18px rgba(15, 35, 58, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.95);
   }
   html.light .lifeline-card:hover {
-    border-color: rgba(9, 11, 18, 0.22);
+    border-color: rgba(14, 116, 144, 0.3);
   }
 
   .lifeline-glass {
     background:
-      radial-gradient(circle at 12% 10%, rgba(0, 240, 255, 0.12), transparent 52%),
-      radial-gradient(circle at 88% 85%, rgba(124, 58, 237, 0.14), transparent 54%),
+      radial-gradient(circle at 12% 10%, rgb(var(--accent-cyan) / 0.12), transparent 52%),
+      radial-gradient(circle at 88% 85%, rgb(var(--accent-sky) / 0.14), transparent 54%),
       linear-gradient(145deg, rgba(255, 255, 255, 0.085), rgba(11, 13, 23, 0.84));
     backdrop-filter: blur(24px);
     -webkit-backdrop-filter: blur(24px);
@@ -109,11 +291,11 @@
   }
   html.light .lifeline-glass {
     background:
-      radial-gradient(circle at 12% 10%, rgba(0, 240, 255, 0.14), transparent 55%),
-      radial-gradient(circle at 88% 85%, rgba(168, 85, 247, 0.12), transparent 55%),
-      rgba(255, 255, 255, 0.88);
-    border-color: rgba(9, 11, 18, 0.12);
-    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.09), inset 0 1px 0 #ffffff;
+      radial-gradient(circle at 12% 10%, rgb(var(--accent-sky) / 0.1), transparent 55%),
+      radial-gradient(circle at 88% 85%, rgb(var(--accent-teal) / 0.09), transparent 55%),
+      rgba(255, 255, 255, 0.86);
+    border-color: rgb(var(--accent-cyan) / 0.13);
+    box-shadow: 0 20px 50px -18px rgb(var(--accent-cyan) / 0.18), inset 0 1px 0 #ffffff;
   }
 
   /* High-contrast landing-page pill CTA */
@@ -121,30 +303,38 @@
     @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold transition-all duration-200;
     background: var(--cta-bg);
     color: var(--cta-fg);
-    box-shadow: 0 8px 28px rgba(0, 240, 255, 0.16), 0 4px 14px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 8px 28px rgb(var(--accent-cyan) / 0.18), 0 4px 14px rgba(0, 0, 0, 0.3);
   }
   .lifeline-btn-primary:hover {
     transform: scale(1.03);
-    box-shadow: 0 12px 34px rgba(0, 240, 255, 0.28), 0 6px 20px rgba(0, 0, 0, 0.36);
+    box-shadow: 0 12px 34px rgb(var(--accent-cyan) / 0.3), 0 6px 20px rgba(0, 0, 0, 0.36);
   }
   .lifeline-btn-primary:active {
     transform: scale(0.97);
   }
 
-  /* Luminous cyan-violet accent action button */
+  /* Luminous accent action button */
   .lifeline-btn-aurora {
     @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold transition-all duration-200;
-    background: linear-gradient(135deg, #00f0ff 0%, #7c3aed 100%);
-    color: #030408;
-    box-shadow: 0 8px 26px rgba(0, 240, 255, 0.26);
+    background: var(--brand-btn-grad);
+    color: var(--brand-btn-fg);
+    box-shadow: 0 8px 26px rgb(var(--accent-cyan) / 0.28);
   }
   .lifeline-btn-aurora:hover {
     transform: scale(1.03);
-    box-shadow: 0 12px 36px rgba(0, 240, 255, 0.4);
+    box-shadow: 0 12px 36px rgb(var(--accent-cyan) / 0.42);
     filter: brightness(1.06);
   }
   .lifeline-btn-aurora:active {
     transform: scale(0.97);
+  }
+  html.light .lifeline-btn-aurora {
+    background: var(--brand-btn-grad);
+    color: var(--brand-btn-fg);
+    box-shadow: 0 10px 26px -8px rgb(var(--accent-cyan) / 0.48);
+  }
+  html.light .lifeline-btn-aurora:hover {
+    box-shadow: 0 14px 32px -8px rgb(var(--accent-cyan) / 0.58);
   }
 
   .lifeline-btn-ghost {
@@ -158,8 +348,8 @@
     border-color: rgba(255, 255, 255, 0.32);
   }
   html.light .lifeline-btn-ghost:hover {
-    background: rgba(9, 11, 18, 0.08);
-    border-color: rgba(9, 11, 18, 0.26);
+    background: rgba(14, 116, 144, 0.08);
+    border-color: rgba(14, 116, 144, 0.26);
   }
 
   .lifeline-input {
@@ -169,11 +359,11 @@
     color: var(--text-primary);
   }
   html.light .lifeline-input {
-    background-color: rgba(9, 11, 18, 0.035);
+    background-color: rgba(255, 255, 255, 0.88);
   }
   .lifeline-input:focus {
-    border-color: rgba(0, 240, 255, 0.65);
-    box-shadow: 0 0 0 3px rgba(0, 240, 255, 0.14);
+    border-color: rgb(var(--accent-cyan) / 0.65);
+    box-shadow: 0 0 0 3px rgb(var(--accent-cyan) / 0.14);
   }
   .lifeline-input option {
     background-color: #0b0d17;
@@ -181,11 +371,17 @@
   }
   html.light .lifeline-input option {
     background-color: #ffffff;
-    color: #090b12;
+    color: #0b1726;
   }
 
   .gradient-text-hero {
-    background: linear-gradient(120deg, #ffffff 0%, #00f0ff 42%, #c084fc 82%, #34d399 100%);
+    background: linear-gradient(120deg, var(--text-primary) 0%, var(--hero-accent-from) 38%, var(--hero-accent-via) 70%, var(--hero-accent-to) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  html.light .gradient-text-hero {
+    background: linear-gradient(120deg, var(--text-primary) 0%, var(--hero-accent-from) 40%, var(--hero-accent-via) 72%, var(--hero-accent-to) 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -196,6 +392,11 @@
       linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
       linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
     background-size: 56px 56px;
+  }
+  html.light .grid-backdrop {
+    background-image:
+      linear-gradient(to right, rgba(11, 23, 38, 0.035) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(11, 23, 38, 0.035) 1px, transparent 1px);
   }
 }
 

@@ -138,9 +138,18 @@ export function QuickCaptureModal() {
                   key={id}
                   type="button"
                   onClick={() => setTab(id)}
+                  style={
+                    tab === id
+                      ? {
+                          background: 'var(--brand-btn-grad)',
+                          color: 'var(--brand-btn-fg)',
+                          boxShadow: '0 6px 20px -8px rgb(var(--accent-cyan) / 0.65)',
+                        }
+                      : undefined
+                  }
                   className={`flex-1 px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
                     tab === id
-                      ? 'bg-gradient-to-r from-cyan-300 to-sky-400 text-slate-950 shadow-[0_6px_20px_-8px_#22d3ee]'
+                      ? ''
                       : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
@@ -224,7 +233,7 @@ export function QuickCaptureModal() {
                       onClick={() => setWaterMl(v)}
                       className={`py-3.5 rounded-2xl text-sm font-mono border transition-all ${
                         waterMl === v
-                          ? 'bg-cyan/15 border-cyan/50 text-cyan shadow-[0_0_20px_rgba(0,240,255,0.16)]'
+                          ? 'bg-cyan/15 border-cyan/50 text-cyan shadow-[0_0_20px_rgb(var(--accent-cyan)/0.22)]'
                           : 'border-[var(--border-subtle)] bg-white/[0.03]'
                       }`}
                     >
