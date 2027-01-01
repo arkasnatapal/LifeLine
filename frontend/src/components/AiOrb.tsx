@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import gsap from 'gsap';
-import { Sparkles } from 'lucide-react';
 import { useLifeline } from '@/store/LifelineContext';
+import { LifelineLogo } from '@/components/LifelineLogo';
 
 export function AiOrb() {
   const { state, activeRoute, setActiveRoute } = useLifeline();
@@ -39,7 +39,7 @@ export function AiOrb() {
           className="absolute inset-0 rounded-full bg-gradient-to-tr from-cyan/40 to-sky/40 blur-md opacity-35"
         />
         <div className="relative h-11 w-11 rounded-full ll-bar bg-gradient-to-br from-cyan/30 to-sky/10 border border-cyan/40 flex items-center justify-center shadow-glow-cyan group-hover:scale-110 transition-transform">
-          <Sparkles className="w-4 h-4 text-cyan" />
+          <LifelineLogo variant="mark" className="w-6 h-6 text-cyan" />
         </div>
       </div>
     </button>

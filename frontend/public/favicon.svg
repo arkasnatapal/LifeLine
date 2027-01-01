@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B1628"/>
+      <stop offset="100%" stop-color="#03060D"/>
+    </linearGradient>
+    <radialGradient id="glowTop" cx="18%" cy="12%" r="65%">
+      <stop offset="0%" stop-color="#00F0FF" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#00F0FF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowBot" cx="85%" cy="88%" r="60%">
+      <stop offset="0%" stop-color="#0EA5E9" stop-opacity="0.36"/>
+      <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="arc" x1="12" y1="12" x2="52" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A5F3FC"/>
+      <stop offset="50%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+    <linearGradient id="spark" x1="22" y1="22" x2="42" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="65%" stop-color="#A5F3FC"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.38"/>
+      <stop offset="50%" stop-color="#00F0FF" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0.22"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Continuous squircle base -->
+  <rect x="1" y="1" width="62" height="62" rx="15" fill="url(#bg)"/>
+  <rect x="1" y="1" width="62" height="62" rx="15" fill="url(#glowTop)"/>
+  <rect x="1" y="1" width="62" height="62" rx="15" fill="url(#glowBot)"/>
+  <rect x="1" y="1" width="62" height="62" rx="15" stroke="url(#rim)" stroke-width="1.2"/>
+
+  <!-- Frosted inner glass disc -->
+  <circle cx="32" cy="32" r="24" fill="#FFFFFF" fill-opacity="0.06" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="0.75"/>
+
+  <!-- Cycle track -->
+  <circle cx="32" cy="32" r="17" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="3.2"/>
+
+  <!-- Outer Sync Arc -->
+  <path d="M 19.98 19.98 A 17 17 0 1 1 24.02 47.01" stroke="url(#arc)" stroke-width="3.4" stroke-linecap="round"/>
+
+  <!-- Tilted Inner Orbit -->
+  <ellipse cx="32" cy="32" rx="13.5" ry="6.5" transform="rotate(-26 32 32)" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="0.9"/>
+
+  <!-- Central 4-point AI / Focus Spark -->
+  <path d="M 32 22 C 33.6 29.2 34.8 30.4 42 32 C 34.8 33.6 33.6 34.8 32 42 C 30.4 34.8 29.2 33.6 22 32 C 29.2 30.4 30.4 29.2 32 22 Z" fill="url(#spark)"/>
+
+  <!-- Connected life-pillar nodes -->
+  <circle cx="16.24" cy="38.37" r="2.2" fill="#FFFFFF"/>
+  <circle cx="16.24" cy="25.63" r="1.4" fill="#38BDF8"/>
+  <circle cx="45.40" cy="21.53" r="1.8" fill="#FFFFFF"/>
+</svg>

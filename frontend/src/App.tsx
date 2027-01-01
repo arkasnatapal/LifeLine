@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { LifelineProvider, useLifeline } from '@/store/LifelineContext';
 import { AppShell } from '@/components/AppShell';
@@ -21,8 +22,37 @@ import { AnalyticsPage } from '@/pages/AnalyticsPage';
 import { CompanionPage } from '@/pages/CompanionPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 
+const PAGE_TITLES: Record<string, string> = {
+  overview: 'Life Overview',
+  'my-day': 'My Day',
+  timeline: 'Timeline',
+  academics: 'Academics',
+  fitness: 'Fitness',
+  nutrition: 'Nutrition',
+  health: 'Health & Wellness',
+  journal: 'Personal Journal',
+  relationships: 'Relationships',
+  goals: 'Goals & Planning',
+  analytics: 'Life Analytics',
+  companion: 'AI Companion',
+  settings: 'Settings',
+};
+
 function RouterView() {
   const { appView, activeRoute } = useLifeline();
+
+  useEffect(() => {
+    if (appView === 'landing') {
+      document.title = 'LIFELINE — Your whole life, finally in sync.';
+    } else if (appView === 'login') {
+      document.title = 'Sign In — LIFELINE';
+    } else if (appView === 'signup') {
+      document.title = 'Create Account — LIFELINE';
+    } else {
+      const label = PAGE_TITLES[activeRoute] ?? 'Life Overview';
+      document.title = `${label} — LIFELINE`;
+    }
+  }, [appView, activeRoute]);
 
   if (appView === 'landing') {
     return (

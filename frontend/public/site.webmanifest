@@ -1,0 +1,17 @@
+{
+  "name": "LIFELINE — Personal Life Intelligence OS",
+  "short_name": "LIFELINE",
+  "description": "An AI-powered personal life operating system connecting studies, fitness, nutrition, sleep, private journaling, routines, relationships, and goals in one calm place.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#030408",
+  "theme_color": "#0B1628",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

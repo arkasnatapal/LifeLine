@@ -3,7 +3,102 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>LIFELINE — Personal Life Intelligence OS</title>
+    <meta name="theme-color" content="#0B1628" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="robots" content="index, follow" />
+    <meta name="author" content="LIFELINE" />
+    <meta
+      name="description"
+      content="LIFELINE is an AI-powered personal life operating system that brings your studies, fitness, nutrition, sleep, private journal, relationships, and goals into one calm, connected place."
+    />
+    <meta
+      name="keywords"
+      content="LIFELINE, personal life OS, AI companion, student planner, habit tracker, fitness tracker, sleep tracker, private journal, study planner, daily timeline"
+    />
+
+    <!-- Open Graph / Social Sharing -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="LIFELINE" />
+    <meta property="og:title" content="LIFELINE — Your whole life, finally in sync." />
+    <meta
+      property="og:description"
+      content="Bring study, health, habits, private journaling, and AI reflection into one calm place — so you can see how your days really go and plan the next one."
+    />
+    <meta property="og:image" content="/images/hero-aura.jpg" />
+    <meta property="og:image:alt" content="LIFELINE — Personal Life Intelligence OS" />
+    <meta property="og:locale" content="en_US" />
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="LIFELINE — Your whole life, finally in sync." />
+    <meta
+      name="twitter:description"
+      content="An AI-powered personal life operating system connecting studies, health, routines, journaling, relationships, and goals."
+    />
+    <meta name="twitter:image" content="/images/hero-aura.jpg" />
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/favicon.svg" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <title>LIFELINE — Your whole life, finally in sync.</title>
+
+    <!-- Structured Data (Rich Search Results) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "SoftwareApplication",
+            "name": "LIFELINE",
+            "applicationCategory": "LifestyleApplication",
+            "operatingSystem": "Web",
+            "description": "An AI-powered personal life operating system that brings studies, health, routines, private journaling, relationships, and goals together.",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            }
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "What is LIFELINE?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "An AI-powered personal life operating system that brings your studies, health, routines, money, relationships and ambitions together."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Who is it for?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Students and anyone balancing work or study with health and rest."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Do I have to track everything?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. Start with one area and add more when you want."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Is it medical advice?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. It helps you notice patterns. Speak to a professional about health concerns."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -12,6 +107,12 @@
     />
   </head>
   <body class="bg-void text-ink-primary antialiased selection:bg-cyan/25 selection:text-cyan">
+    <noscript>
+      <div style="padding:24px;font-family:system-ui,sans-serif;color:#f8fafc;background:#030408">
+        <h1>LIFELINE — Your whole life, finally in sync.</h1>
+        <p>An AI-powered personal life operating system connecting studies, health, fitness, nutrition, sleep, private journaling, relationships, and goals. Please enable JavaScript to use LIFELINE.</p>
+      </div>
+    </noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

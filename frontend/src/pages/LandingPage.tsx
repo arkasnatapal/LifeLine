@@ -143,8 +143,6 @@ export function LandingPage() {
         </div>
       </header>
 
-      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&display=swap" />
-
       <section className="hero relative min-h-[100svh] flex items-center overflow-hidden pt-24 pb-16 px-5">
         <img src={evening} alt="" className="absolute inset-0 h-full w-full object-cover opacity-50" />
         <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/30 to-black" />
