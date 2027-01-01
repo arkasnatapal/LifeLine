@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, KeyRound, LogOut, RotateCcw, Shield, Volume2 } from 'lucide-react';
+import { Check, KeyRound, LogOut, RotateCcw, Shield, Sparkles, Volume2 } from 'lucide-react';
 import { useLifeline } from '@/store/LifelineContext';
 import type { AccentPalette, UserPreferences } from '@/types/lifeline';
 import { generateMfaSecret, generateRecoveryCodes } from '@/lib/authSecurity';
@@ -104,6 +104,7 @@ function ToggleRow({
 export function SettingsPage() {
   const {
     state,
+    setAppView,
     updatePreferences,
     updateConsent,
     updateVoice,
@@ -420,6 +421,12 @@ export function SettingsPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2.5">
+          <button
+            onClick={() => setAppView('onboarding')}
+            className="lifeline-btn-ghost text-xs"
+          >
+            <Sparkles className="w-4 h-4 text-cyan" /> Replay Onboarding
+          </button>
           <button
             onClick={resetDemoData}
             className="lifeline-btn-ghost text-xs"

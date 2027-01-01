@@ -238,6 +238,7 @@ export interface UserPreferences {
   timezone: string;
   theme: 'dark' | 'light';
   accentPalette?: AccentPalette;
+  onboardingCompleted?: boolean;
   reducedMotion: boolean;
   aiTone: 'calm_supportive' | 'concise_direct' | 'analytical' | 'warm_conversational';
   aiOrbVisible: boolean;

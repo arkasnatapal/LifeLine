@@ -26,14 +26,15 @@ import { todayISO, uid } from '@/lib/utils';
 const STORAGE_KEY = 'lifeline_state_v1';
 const AUTH_KEY = 'lifeline_session_v1';
 
-export type AppView = 'landing' | 'login' | 'signup' | 'app';
+export type AppView = 'landing' | 'login' | 'signup' | 'onboarding' | 'app';
 
 interface LifelineContextValue {
   state: LifelineState;
   appView: AppView;
   setAppView: (v: AppView) => void;
   isAuthenticated: boolean;
-  completeAuth: (email: string, displayName?: string) => void;
+  completeAuth: (email: string, displayName?: string, isNewSignup?: boolean) => void;
+  completeOnboarding: (patch: Partial<UserPreferences>) => void;
   signOut: () => void;
   enableMfa: (secret: string, recoveryCodes: string[]) => void;
   disableMfa: () => void;
@@ -491,14 +492,13 @@ export function LifelineProvider({ children }: { children: React.ReactNode }) {
   }, [notify]);
 
   const completeAuth = useCallback(
-    (email: string, displayName?: string) => {
+    (email: string, displayName?: string, isNewSignup?: boolean) => {
       try {
         localStorage.setItem(AUTH_KEY, 'true');
       } catch {
         // ignore storage restrictions
       }
       setIsAuthenticated(true);
-      setAppView('app');
       setActiveRoute('overview');
       setState((prev) => ({
         ...prev,
@@ -512,7 +512,29 @@ export function LifelineProvider({ children }: { children: React.ReactNode }) {
           },
         },
       }));
-      notify('Welcome to LIFELINE');
+      if (isNewSignup) {
+        setAppView('onboarding');
+      } else {
+        setAppView('app');
+        notify('Welcome back to LIFELINE');
+      }
+    },
+    [notify]
+  );
+
+  const completeOnboarding = useCallback(
+    (patch: Partial<UserPreferences>) => {
+      setState((prev) => ({
+        ...prev,
+        preferences: {
+          ...prev.preferences,
+          ...patch,
+          onboardingCompleted: true,
+        },
+      }));
+      setActiveRoute('overview');
+      setAppView('app');
+      notify('Your LIFELINE is ready');
     },
     [notify]
   );
@@ -571,6 +593,7 @@ export function LifelineProvider({ children }: { children: React.ReactNode }) {
         setAppView,
         isAuthenticated,
         completeAuth,
+        completeOnboarding,
         signOut,
         enableMfa,
         disableMfa,

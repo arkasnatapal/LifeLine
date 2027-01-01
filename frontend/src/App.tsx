@@ -8,6 +8,7 @@ import { AiOrb } from '@/components/AiOrb';
 import { ToastContainer } from '@/components/ToastContainer';
 import { LandingPage } from '@/pages/LandingPage';
 import { AuthPage } from '@/pages/AuthPage';
+import { OnboardingPage } from '@/pages/OnboardingPage';
 import { OverviewPage } from '@/pages/OverviewPage';
 import { MyDayPage } from '@/pages/MyDayPage';
 import { TimelinePage } from '@/pages/TimelinePage';
@@ -48,6 +49,8 @@ function RouterView() {
       document.title = 'Sign In — LIFELINE';
     } else if (appView === 'signup') {
       document.title = 'Create Account — LIFELINE';
+    } else if (appView === 'onboarding') {
+      document.title = 'Welcome — LIFELINE';
     } else {
       const label = PAGE_TITLES[activeRoute] ?? 'Life Overview';
       document.title = `${label} — LIFELINE`;
@@ -67,6 +70,15 @@ function RouterView() {
     return (
       <>
         <AuthPage mode={appView} />
+        <ToastContainer />
+      </>
+    );
+  }
+
+  if (appView === 'onboarding') {
+    return (
+      <>
+        <OnboardingPage />
         <ToastContainer />
       </>
     );

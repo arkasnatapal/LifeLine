@@ -153,7 +153,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
       return;
     }
 
-    completeAuth(email, mode === 'signup' ? name : undefined);
+    completeAuth(email, mode === 'signup' ? name : undefined, mode === 'signup');
   };
 
   const handleVerifyMfa = (e: React.FormEvent) => {
