@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
+import { useLifeline } from '@/store/LifelineContext';
 
 interface PageHeroProps {
   eyebrow: string;
@@ -48,10 +49,33 @@ export function PageHero({ eyebrow, lead, accent, description, right }: PageHero
  * and orbital wheel, rendered softly behind the app workspace.
  */
 export function PortalAtmosphere() {
+  const { state } = useLifeline();
+  const spotRef = useRef<HTMLDivElement>(null);
+  const cursorGlow = Boolean(state.preferences.cursorGlow);
+
+  useEffect(() => {
+    if (!cursorGlow || state.preferences.reducedMotion) return;
+    const onMove = (e: PointerEvent) => {
+      if (!spotRef.current || e.pointerType !== 'mouse') return;
+      spotRef.current.style.transform = `translate3d(${e.clientX - 240}px, ${e.clientY - 240}px, 0)`;
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    return () => window.removeEventListener('pointermove', onMove);
+  }, [cursorGlow, state.preferences.reducedMotion]);
+
   return (
     <div aria-hidden="true" className="fixed inset-0 pointer-events-none overflow-hidden z-0">
       <div className="animate-aurora absolute -top-44 left-[12%] h-[420px] w-[420px] rounded-full bg-cyan/[0.08] blur-[130px]" />
       <div className="animate-aurora absolute -bottom-44 right-[8%] h-[460px] w-[460px] rounded-full bg-sky/[0.11] blur-[140px]" />
+      {cursorGlow && !state.preferences.reducedMotion && (
+        <div
+          ref={spotRef}
+          className="fixed left-0 top-0 h-[480px] w-[480px] rounded-full blur-[90px] opacity-65 will-change-transform transition-opacity duration-300"
+          style={{
+            background: 'radial-gradient(circle, rgb(var(--accent-cyan) / 0.18), transparent 68%)',
+          }}
+        />
+      )}
     </div>
   );
 }

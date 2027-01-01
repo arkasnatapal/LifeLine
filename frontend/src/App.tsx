@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { LifelineProvider, useLifeline } from '@/store/LifelineContext';
 import { AppShell } from '@/components/AppShell';
 import { CommandPalette } from '@/components/CommandPalette';
@@ -55,6 +55,7 @@ function RouterView() {
       const label = PAGE_TITLES[activeRoute] ?? 'Life Overview';
       document.title = `${label} — LIFELINE`;
     }
+    window.scrollTo({ top: 0 });
   }, [appView, activeRoute]);
 
   if (appView === 'landing') {
@@ -119,17 +120,14 @@ function RouterView() {
 
   return (
     <AppShell>
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={activeRoute}
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -4 }}
-          transition={{ duration: 0.16, ease: 'easeOut' }}
-        >
-          {renderPage()}
-        </motion.div>
-      </AnimatePresence>
+      <motion.div
+        key={activeRoute}
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+      >
+        {renderPage()}
+      </motion.div>
       <CommandPalette />
       <QuickCaptureModal />
       <AiOrb />

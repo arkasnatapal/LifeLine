@@ -231,14 +231,39 @@ export interface SecurityPreferences {
 }
 
 export type AccentPalette = 'cyan' | 'violet' | 'emerald' | 'amber' | 'rose' | 'indigo';
+export type LayoutStyle = 'sidebar' | 'dock' | 'topbar' | 'rail';
+export type CardStyle = 'glass' | 'flat' | 'wire' | 'soft';
+export type CornerStyle = 'rounded' | 'sharp' | 'pill';
+export type AtmosphereStyle = 'aurora' | 'grid' | 'dots' | 'stars' | 'mesh' | 'waves' | 'pure';
+export type BlurIntensity = 'low' | 'medium' | 'high';
+export type FontPair = 'editorial' | 'modern' | 'mono';
 
 export interface UserPreferences {
   displayName: string;
   email: string;
+  avatarUrl?: string | null;
   timezone: string;
   theme: 'dark' | 'light';
   accentPalette?: AccentPalette;
+  layoutStyle?: LayoutStyle;
+  cardStyle?: CardStyle;
+  cornerStyle?: CornerStyle;
+  atmosphereStyle?: AtmosphereStyle;
+  blurIntensity?: BlurIntensity;
+  fontPair?: FontPair;
+  cursorGlow?: boolean;
+  glowBorders?: boolean;
   onboardingCompleted?: boolean;
+  language?: 'en' | 'hi' | 'es' | 'fr' | 'ja';
+  aiVerbosity?: 'brief' | 'balanced' | 'detailed';
+  aiProactivity?: 'on_demand' | 'gentle' | 'active';
+  aiExplainContext?: boolean;
+  aiAutoSuggestPatterns?: boolean;
+  clockFormat?: '12h' | '24h';
+  fontScale?: 'small' | 'default' | 'large';
+  weekStartsOn?: 'monday' | 'sunday';
+  compactMode?: boolean;
+  showDemoBanner?: boolean;
   reducedMotion: boolean;
   aiTone: 'calm_supportive' | 'concise_direct' | 'analytical' | 'warm_conversational';
   aiOrbVisible: boolean;

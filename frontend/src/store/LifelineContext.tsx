@@ -21,6 +21,8 @@ import type {
 } from '@/types/lifeline';
 import { INITIAL_DEMO_STATE } from '@/data/seedData';
 import { buildLocalAiReply } from '@/lib/analytics';
+import { getLocale } from '@/lib/i18n';
+import { getVoiceProfile, pickSpeechVoice } from '@/lib/voices';
 import { todayISO, uid } from '@/lib/utils';
 
 const STORAGE_KEY = 'lifeline_state_v1';
@@ -82,9 +84,10 @@ interface LifelineContextValue {
   updatePreferences: (patch: Partial<UserPreferences>) => void;
   updateConsent: (key: keyof UserPreferences['consents'], value: boolean) => void;
   updateVoice: (patch: Partial<VoicePreferences>) => void;
-  speakText: (text: string) => void;
+  speakText: (text: string, opts?: { force?: boolean; voiceId?: string }) => void;
   stopSpeaking: () => void;
   resetDemoData: () => void;
+  importFullState: (data: LifelineState) => void;
 }
 
 const LifelineContext = createContext<LifelineContextValue | null>(null);
@@ -149,8 +152,33 @@ export function LifelineProvider({ children }: { children: React.ReactNode }) {
     root.classList.toggle('dark', state.preferences.theme === 'dark');
     root.classList.toggle('light', state.preferences.theme === 'light');
     root.classList.toggle('reduced-motion', state.preferences.reducedMotion);
+    root.classList.toggle('compact-mode', Boolean(state.preferences.compactMode));
     root.dataset.palette = state.preferences.accentPalette ?? 'cyan';
-  }, [state.preferences.theme, state.preferences.reducedMotion, state.preferences.accentPalette]);
+    root.dataset.layout = state.preferences.layoutStyle ?? 'sidebar';
+    root.dataset.card = state.preferences.cardStyle ?? 'glass';
+    root.dataset.corners = state.preferences.cornerStyle ?? 'rounded';
+    root.dataset.atmosphere = state.preferences.atmosphereStyle ?? 'aurora';
+    root.dataset.blur = state.preferences.blurIntensity ?? 'medium';
+    root.dataset.font = state.preferences.fontPair ?? 'editorial';
+    root.classList.toggle('glow-borders', Boolean(state.preferences.glowBorders));
+    root.lang = state.preferences.language ?? 'en';
+    const scale = state.preferences.fontScale ?? 'default';
+    root.style.fontSize = scale === 'small' ? '14.5px' : scale === 'large' ? '17.5px' : '';
+  }, [
+    state.preferences.theme,
+    state.preferences.reducedMotion,
+    state.preferences.accentPalette,
+    state.preferences.layoutStyle,
+    state.preferences.cardStyle,
+    state.preferences.cornerStyle,
+    state.preferences.atmosphereStyle,
+    state.preferences.blurIntensity,
+    state.preferences.fontPair,
+    state.preferences.glowBorders,
+    state.preferences.language,
+    state.preferences.compactMode,
+    state.preferences.fontScale,
+  ]);
 
   const notify = useCallback((title: string, tone: ToastMessage['tone'] = 'success') => {
     const id = uid('toast');
@@ -167,20 +195,21 @@ export function LifelineProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const speakText = useCallback(
-    (text: string) => {
-      if (!state.voice.voiceOutputEnabled) return;
+    (text: string, opts?: { force?: boolean; voiceId?: string }) => {
+      if (!opts?.force && !state.voice.voiceOutputEnabled) return;
       if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
       window.speechSynthesis.cancel();
+      const profile = getVoiceProfile(opts?.voiceId ?? state.voice.selectedVoice);
+      const locale = getLocale(state.preferences.language);
       const utter = new SpeechSynthesisUtterance(text);
-      utter.rate = state.voice.speakingRate;
-      utter.lang = state.voice.preferredLanguage;
-      if (state.voice.selectedVoice) {
-        const match = window.speechSynthesis.getVoices().find((v) => v.name === state.voice.selectedVoice);
-        if (match) utter.voice = match;
-      }
+      utter.rate = Math.max(0.6, Math.min(1.8, state.voice.speakingRate * profile.rateMultiplier));
+      utter.pitch = profile.pitch;
+      utter.lang = locale;
+      const match = pickSpeechVoice(profile, locale, window.speechSynthesis.getVoices());
+      if (match) utter.voice = match;
       window.speechSynthesis.speak(utter);
     },
-    [state.voice]
+    [state.voice, state.preferences.language]
   );
 
   // Activities
@@ -491,6 +520,29 @@ export function LifelineProvider({ children }: { children: React.ReactNode }) {
     notify('Demo data restored', 'info');
   }, [notify]);
 
+  const importFullState = useCallback(
+    (data: LifelineState) => {
+      if (!data || !data.preferences || !Array.isArray(data.activities)) {
+        notify('Invalid backup file format', 'warning');
+        return;
+      }
+      setState({
+        ...INITIAL_DEMO_STATE,
+        ...data,
+        preferences: {
+          ...INITIAL_DEMO_STATE.preferences,
+          ...data.preferences,
+        },
+        voice: {
+          ...INITIAL_DEMO_STATE.voice,
+          ...(data.voice ?? {}),
+        },
+      });
+      notify('Backup restored successfully');
+    },
+    [notify]
+  );
+
   const completeAuth = useCallback(
     (email: string, displayName?: string, isNewSignup?: boolean) => {
       try {
@@ -634,6 +686,7 @@ export function LifelineProvider({ children }: { children: React.ReactNode }) {
         speakText,
         stopSpeaking,
         resetDemoData,
+        importFullState,
       }}
     >
       {children}

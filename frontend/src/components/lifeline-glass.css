@@ -131,3 +131,131 @@ html.light :is(.ll,.ll-ui) .shadow-glow-cyan { box-shadow:0 12px 32px -12px rgb(
 :is(.ll,.ll-ui) .hover\:bg-cyan\/20:hover { background-color: rgb(var(--accent-cyan) / 0.2); }
 :is(.ll,.ll-ui) .hover\:border-cyan\/40:hover { border-color: rgb(var(--accent-cyan) / 0.4); }
 :is(.ll,.ll-ui) .hover\:text-cyan:hover { color: rgb(var(--accent-cyan)); }
+/* Live Compact Density Mode toggled from Settings */
+html.compact-mode :is(.ll,.ll-ui) .lifeline-card,
+html.compact-mode :is(.ll,.ll-ui) .lifeline-glass { border-radius: 1.25rem; }
+html.compact-mode .ll main,
+html.compact-mode .ll-ui main { padding-top: 1rem; padding-bottom: 1.5rem; }
+
+/* ── Personalization: Card Surface Styles ── */
+html[data-card="flat"] :is(.ll,.ll-ui) :is(.lifeline-card,.lifeline-glass) {
+  background: var(--bg-surface);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  box-shadow: none;
+  border-color: var(--border-subtle); }
+html[data-card="flat"] :is(.ll,.ll-ui) :is(.lifeline-card,.lifeline-glass):hover {
+  box-shadow: none;
+  border-color: rgb(var(--accent-cyan) / 0.45); }
+
+html[data-card="wire"] :is(.ll,.ll-ui) :is(.lifeline-card,.lifeline-glass) {
+  background: transparent;
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  border: 1.5px solid rgb(var(--accent-cyan) / 0.34);
+  box-shadow: inset 0 0 24px rgb(var(--accent-cyan) / 0.05); }
+html[data-card="wire"] :is(.ll,.ll-ui) :is(.lifeline-card,.lifeline-glass):hover {
+  border-color: rgb(var(--accent-cyan) / 0.78);
+  box-shadow: inset 0 0 28px rgb(var(--accent-cyan) / 0.1), 0 0 26px -8px rgb(var(--accent-cyan) / 0.45); }
+
+html[data-card="soft"] :is(.ll,.ll-ui) :is(.lifeline-card,.lifeline-glass) {
+  background: linear-gradient(155deg, color-mix(in srgb, var(--bg-surface) 94%, rgb(var(--accent-cyan)) 6%), var(--bg-surface));
+  border-color: transparent;
+  box-shadow: 0 24px 56px -18px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.14); }
+html.light[data-card="soft"] :is(.ll,.ll-ui) :is(.lifeline-card,.lifeline-glass) {
+  background: linear-gradient(155deg, #ffffff, #f2f6fa);
+  box-shadow: 0 20px 44px -16px rgba(15, 35, 58, 0.18), 0 2px 6px rgba(15, 35, 58, 0.05), inset 0 1px 0 #ffffff; }
+
+/* ── Personalization: Corner Radius Personality ── */
+html[data-corners="sharp"] :is(.ll,.ll-ui) :is(.lifeline-card,.lifeline-glass) { border-radius: 0.5rem; }
+html[data-corners="sharp"] :is(.ll,.ll-ui) .lifeline-input { border-radius: 0.375rem; }
+html[data-corners="sharp"] :is(.ll,.ll-ui) .lifeline-btn-primary,
+html[data-corners="sharp"] :is(.ll,.ll-ui) .lifeline-btn-ghost { border-radius: 0.45rem; }
+
+html[data-corners="pill"] :is(.ll,.ll-ui) :is(.lifeline-card,.lifeline-glass) { border-radius: 2.5rem; }
+html[data-corners="pill"] :is(.ll,.ll-ui) .lifeline-input { border-radius: 999px; }
+
+/* ── Personalization: Background Atmosphere ── */
+html[data-atmosphere="grid"] .ll::before {
+  background:
+    linear-gradient(to right, color-mix(in srgb, rgb(var(--accent-cyan)) 10%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, rgb(var(--accent-cyan)) 10%, transparent) 1px, transparent 1px);
+  background-size: 40px 40px; }
+html[data-atmosphere="grid"] body { background-image: none !important; }
+
+html[data-atmosphere="dots"] .ll::before {
+  background:
+    radial-gradient(color-mix(in srgb, rgb(var(--accent-cyan)) 28%, transparent) 1.15px, transparent 1.15px),
+    radial-gradient(44rem 30rem at 85% 0%, rgb(var(--accent-cyan) / 0.08), transparent 65%);
+  background-size: 26px 26px, 100% 100%; }
+html[data-atmosphere="dots"] body { background-image: none !important; }
+
+html[data-atmosphere="stars"] .ll::before {
+  background:
+    radial-gradient(1.5px 1.5px at 14% 22%, rgb(var(--accent-cyan) / 0.75), transparent),
+    radial-gradient(1px 1px at 28% 68%, var(--text-primary), transparent),
+    radial-gradient(1.8px 1.8px at 42% 16%, var(--text-primary), transparent),
+    radial-gradient(1.2px 1.2px at 58% 44%, rgb(var(--accent-sky) / 0.8), transparent),
+    radial-gradient(1.5px 1.5px at 72% 28%, var(--text-primary), transparent),
+    radial-gradient(1px 1px at 86% 62%, rgb(var(--accent-cyan) / 0.7), transparent),
+    radial-gradient(1.4px 1.4px at 92% 18%, var(--text-primary), transparent),
+    radial-gradient(1px 1px at 8% 82%, rgb(var(--accent-sky) / 0.7), transparent),
+    radial-gradient(1.6px 1.6px at 64% 84%, var(--text-primary), transparent),
+    radial-gradient(1px 1px at 36% 88%, rgb(var(--accent-cyan) / 0.6), transparent),
+    radial-gradient(50rem 36rem at 80% 10%, rgb(var(--accent-cyan) / 0.12), transparent 68%),
+    radial-gradient(48rem 34rem at 15% 90%, rgb(var(--accent-sky) / 0.1), transparent 68%);
+  background-size: 420px 360px, 420px 360px, 420px 360px, 420px 360px, 420px 360px, 420px 360px, 420px 360px, 420px 360px, 420px 360px, 420px 360px, 100% 100%, 100% 100%;
+  opacity: 0.72; }
+html.light[data-atmosphere="stars"] .ll::before { opacity: 0.32; }
+
+html[data-atmosphere="mesh"] .ll::before {
+  background:
+    radial-gradient(42rem 34rem at 12% 12%, rgb(var(--accent-cyan) / 0.24), transparent 62%),
+    radial-gradient(44rem 34rem at 88% 18%, rgb(var(--accent-sky) / 0.22), transparent 62%),
+    radial-gradient(48rem 36rem at 52% 92%, rgb(var(--accent-teal) / 0.2), transparent 64%),
+    radial-gradient(36rem 28rem at 22% 84%, rgb(var(--accent-violet) / 0.14), transparent 66%); }
+html.light[data-atmosphere="mesh"] .ll::before { opacity: 0.85; }
+
+html[data-atmosphere="waves"] .ll::before {
+  background:
+    repeating-radial-gradient(
+      circle at 82% 8%,
+      transparent 0px,
+      transparent 46px,
+      color-mix(in srgb, rgb(var(--accent-cyan)) 10%, transparent) 47px,
+      transparent 48px
+    ),
+    radial-gradient(44rem 32rem at 82% 8%, rgb(var(--accent-cyan) / 0.12), transparent 66%); }
+html[data-atmosphere="waves"] body { background-image: none !important; }
+
+html[data-atmosphere="pure"] .ll::before { background: none; }
+html[data-atmosphere="pure"] body { background-image: none !important; }
+html[data-atmosphere="pure"] .animate-aurora { opacity: 0 !important; }
+
+/* ── Personalization: Glass Blur Intensity ── */
+html[data-blur="low"] :is(.ll,.ll-ui) :is(.lifeline-card,.lifeline-glass,.ll-bar) {
+  -webkit-backdrop-filter: blur(8px) saturate(120%); backdrop-filter: blur(8px) saturate(120%); }
+html[data-blur="high"] :is(.ll,.ll-ui) :is(.lifeline-card,.lifeline-glass,.ll-bar) {
+  -webkit-backdrop-filter: blur(36px) saturate(190%); backdrop-filter: blur(36px) saturate(190%); }
+
+/* ── Personalization: Typography Pairing ── */
+html[data-font="modern"] .font-hero,
+html[data-font="modern"] .font-editorial {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
+  font-style: normal !important;
+  letter-spacing: -0.025em; }
+html[data-font="mono"] .font-hero,
+html[data-font="mono"] .font-editorial {
+  font-family: 'JetBrains Mono', ui-monospace, monospace !important;
+  font-style: normal !important;
+  letter-spacing: -0.03em; }
+
+/* ── Personalization: Ambient Glow Borders FX ── */
+html.glow-borders :is(.ll,.ll-ui) :is(.lifeline-card,.lifeline-glass) {
+  border-color: rgb(var(--accent-cyan) / 0.34);
+  box-shadow:
+    inset 0 1px 0 rgb(var(--accent-cyan) / 0.2),
+    0 0 28px -12px rgb(var(--accent-cyan) / 0.42); }
+html.glow-borders.light :is(.ll,.ll-ui) :is(.lifeline-card,.lifeline-glass) {
+  border-color: rgb(var(--accent-cyan) / 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.95),
+    0 14px 34px -16px rgb(var(--accent-cyan) / 0.28); }

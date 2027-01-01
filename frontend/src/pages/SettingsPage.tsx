@@ -1,9 +1,160 @@
-import { useState } from 'react';
-import { Check, KeyRound, LogOut, RotateCcw, Shield, Sparkles, Volume2 } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
+import { QRCodeSVG } from 'qrcode.react';
+import {
+  Camera,
+  Check,
+  Cloud,
+  Copy,
+  Database,
+  Download,
+  Globe,
+  KeyRound,
+  Laptop,
+  Link2,
+  Loader2,
+  LogOut,
+  Mail,
+  Monitor,
+  Palette,
+  RotateCcw,
+  Shield,
+  ShieldCheck,
+  SlidersHorizontal,
+  Smartphone,
+  Sparkles,
+  Target,
+  Trash2,
+  Upload,
+  User,
+  Volume2,
+} from 'lucide-react';
 import { useLifeline } from '@/store/LifelineContext';
-import type { AccentPalette, UserPreferences } from '@/types/lifeline';
+import type {
+  AccentPalette,
+  AtmosphereStyle,
+  BlurIntensity,
+  CardStyle,
+  CornerStyle,
+  FontPair,
+  LayoutStyle,
+  LifelineState,
+  UserPreferences,
+} from '@/types/lifeline';
 import { generateMfaSecret, generateRecoveryCodes } from '@/lib/authSecurity';
+import { isCloudinaryConfigured, uploadProfileAvatar } from '@/lib/cloudinary';
+import { getTranslations } from '@/lib/i18n';
+import { VOICE_PROFILES } from '@/lib/voices';
+import { VoiceAvatarSvg } from '@/components/VoiceAvatarSvg';
 import { PageHero } from '@/components/VibeHero';
+
+type SettingsTab = 'general' | 'personalization' | 'targets' | 'voice' | 'security' | 'data';
+
+const SETTINGS_TABS: Array<{ id: SettingsTab; label: string; icon: typeof User }> = [
+  { id: 'general', label: 'General', icon: User },
+  { id: 'personalization', label: 'Personalization', icon: Palette },
+  { id: 'targets', label: 'Targets & AI', icon: Target },
+  { id: 'voice', label: 'Voice', icon: Volume2 },
+  { id: 'security', label: 'Privacy & Security', icon: Shield },
+  { id: 'data', label: 'Data & Session', icon: Database },
+];
+
+const TIMEZONES = [
+  'Asia/Kolkata',
+  'UTC',
+  'America/New_York',
+  'America/Chicago',
+  'America/Los_Angeles',
+  'Europe/London',
+  'Europe/Berlin',
+  'Asia/Singapore',
+  'Asia/Tokyo',
+  'Australia/Sydney',
+];
+
+const TARGET_PRESETS = [
+  { label: 'Exam Week', desc: '6h study · 3L water', study: 360, water: 3000, kcal: 2150, protein: 100 },
+  { label: 'Balanced', desc: '4h study · 2.8L water', study: 240, water: 2800, kcal: 2200, protein: 110 },
+  { label: 'Lean / Cut', desc: '1850 kcal · 140g P', study: 210, water: 3200, kcal: 1850, protein: 140 },
+  { label: 'Strength Gain', desc: '2800 kcal · 150g P', study: 180, water: 3500, kcal: 2800, protein: 150 },
+];
+
+const LAYOUT_DESIGNS: Array<{ id: LayoutStyle; label: string; desc: string }> = [
+  { id: 'sidebar', label: 'Classic Sidebar', desc: 'Left glass rail + header' },
+  { id: 'dock', label: 'Floating Dock', desc: 'Edge-to-edge + macOS dock' },
+  { id: 'topbar', label: 'Top Command Bar', desc: 'Horizontal pill nav strip' },
+  { id: 'rail', label: 'Compact Rail', desc: 'Slim icon-only workspace' },
+];
+
+const CARD_STYLES: Array<{ id: CardStyle; label: string; desc: string }> = [
+  { id: 'glass', label: 'Liquid Glass', desc: 'Frosted blur & rim light' },
+  { id: 'flat', label: 'Flat Crisp', desc: 'Minimal solid editorial' },
+  { id: 'wire', label: 'Neon Wire', desc: 'Glowing blueprint outline' },
+  { id: 'soft', label: 'Soft Elevated', desc: 'Deep cushioned shadow' },
+];
+
+const CORNER_STYLES: Array<{ id: CornerStyle; label: string }> = [
+  { id: 'rounded', label: 'Rounded' },
+  { id: 'sharp', label: 'Sharp' },
+  { id: 'pill', label: 'Ultra Soft' },
+];
+
+const ATMOSPHERE_STYLES: Array<{ id: AtmosphereStyle; label: string; desc: string; preview: string }> = [
+  {
+    id: 'aurora',
+    label: 'Aurora',
+    desc: 'Drifting mist',
+    preview:
+      'radial-gradient(circle at 20% 25%, rgb(var(--accent-cyan) / 0.55), transparent 62%), radial-gradient(circle at 82% 78%, rgb(var(--accent-sky) / 0.48), transparent 62%), var(--bg-main)',
+  },
+  {
+    id: 'grid',
+    label: 'Drafting Grid',
+    desc: 'Blueprint lines',
+    preview:
+      'linear-gradient(to right, rgb(var(--accent-cyan) / 0.25) 1px, transparent 1px), linear-gradient(to bottom, rgb(var(--accent-cyan) / 0.25) 1px, transparent 1px), var(--bg-main)',
+  },
+  {
+    id: 'dots',
+    label: 'Dot Matrix',
+    desc: 'Studio paper',
+    preview: 'radial-gradient(rgb(var(--accent-cyan) / 0.6) 1.25px, transparent 1.25px), var(--bg-main)',
+  },
+  {
+    id: 'stars',
+    label: 'Starfield',
+    desc: 'Night sky',
+    preview:
+      'radial-gradient(1.5px 1.5px at 20% 30%, #fff, transparent), radial-gradient(1.2px 1.2px at 65% 22%, rgb(var(--accent-cyan)), transparent), radial-gradient(1.4px 1.4px at 45% 70%, #fff, transparent), radial-gradient(1.1px 1.1px at 80% 65%, rgb(var(--accent-sky)), transparent), radial-gradient(circle at 75% 18%, rgb(var(--accent-cyan) / 0.25), transparent 60%), #050814',
+  },
+  {
+    id: 'mesh',
+    label: 'Mesh Horizon',
+    desc: 'Multi-glow blend',
+    preview:
+      'radial-gradient(circle at 12% 16%, rgb(var(--accent-cyan) / 0.58), transparent 55%), radial-gradient(circle at 88% 18%, rgb(var(--accent-sky) / 0.5), transparent 55%), radial-gradient(circle at 52% 95%, rgb(var(--accent-teal) / 0.48), transparent 60%), var(--bg-main)',
+  },
+  {
+    id: 'waves',
+    label: 'Radial Waves',
+    desc: 'Pulse ripples',
+    preview:
+      'repeating-radial-gradient(circle at 80% 20%, transparent 0px, transparent 7px, rgb(var(--accent-cyan) / 0.35) 8px, transparent 9px), var(--bg-main)',
+  },
+  { id: 'pure', label: 'Pure Canvas', desc: 'Zero distraction', preview: 'var(--bg-main)' },
+];
+
+const BLUR_LEVELS: Array<{ id: BlurIntensity; label: string }> = [
+  { id: 'low', label: 'Subtle' },
+  { id: 'medium', label: 'Frosted' },
+  { id: 'high', label: 'Heavy' },
+];
+
+const FONT_PAIRS: Array<{ id: FontPair; label: string; sample: string; cls: string }> = [
+  { id: 'editorial', label: 'Editorial', sample: 'Aa', cls: "font-['Instrument_Serif',Georgia,serif] italic" },
+  { id: 'modern', label: 'Modern', sample: 'Aa', cls: "font-['Plus_Jakarta_Sans',sans-serif] font-bold" },
+  { id: 'mono', label: 'Terminal', sample: 'Aa', cls: "font-['JetBrains_Mono',monospace] font-bold" },
+];
 
 const PALETTES: Array<{
   id: AccentPalette;
@@ -63,6 +214,91 @@ const PALETTES: Array<{
   },
 ];
 
+const VIBE_PRESETS: Array<{ name: string; desc: string; patch: Partial<UserPreferences> }> = [
+  {
+    name: 'Signature',
+    desc: 'Glass · Aurora · Editorial',
+    patch: {
+      layoutStyle: 'sidebar',
+      cardStyle: 'glass',
+      cornerStyle: 'rounded',
+      atmosphereStyle: 'aurora',
+      blurIntensity: 'medium',
+      fontPair: 'editorial',
+      glowBorders: false,
+      cursorGlow: true,
+    },
+  },
+  {
+    name: 'Cyber Blueprint',
+    desc: 'Rail · Wire · Grid · Mono',
+    patch: {
+      layoutStyle: 'rail',
+      cardStyle: 'wire',
+      cornerStyle: 'sharp',
+      atmosphereStyle: 'grid',
+      blurIntensity: 'low',
+      fontPair: 'mono',
+      glowBorders: true,
+      cursorGlow: true,
+    },
+  },
+  {
+    name: 'Zen Focus',
+    desc: 'Dock · Flat · Pure · Modern',
+    patch: {
+      layoutStyle: 'dock',
+      cardStyle: 'flat',
+      cornerStyle: 'pill',
+      atmosphereStyle: 'pure',
+      blurIntensity: 'low',
+      fontPair: 'modern',
+      glowBorders: false,
+      cursorGlow: false,
+    },
+  },
+  {
+    name: 'Starlight Studio',
+    desc: 'Topbar · Soft · Stars',
+    patch: {
+      layoutStyle: 'topbar',
+      cardStyle: 'soft',
+      cornerStyle: 'rounded',
+      atmosphereStyle: 'stars',
+      blurIntensity: 'high',
+      fontPair: 'editorial',
+      glowBorders: true,
+      cursorGlow: true,
+    },
+  },
+];
+
+function detectCurrentDevice(): { name: string; kind: 'desktop' | 'mobile' } {
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
+  const browser = /Edg\//.test(ua)
+    ? 'Edge'
+    : /Chrome\//.test(ua)
+      ? 'Chrome'
+      : /Firefox\//.test(ua)
+        ? 'Firefox'
+        : /Safari\//.test(ua)
+          ? 'Safari'
+          : 'Browser';
+  const os = /Windows/.test(ua)
+    ? 'Windows'
+    : /Mac OS X/.test(ua)
+      ? 'macOS'
+      : /Android/.test(ua)
+        ? 'Android'
+        : /iPhone|iPad/.test(ua)
+          ? 'iOS'
+          : /Linux/.test(ua)
+            ? 'Linux'
+            : 'Device';
+  const kind = /Android|iPhone|iPad|Mobile/.test(ua) ? 'mobile' : 'desktop';
+  return { name: `${browser} on ${os}`, kind };
+}
+
 function ToggleRow({
   label,
   description,
@@ -110,14 +346,123 @@ export function SettingsPage() {
     updateVoice,
     speakText,
     resetDemoData,
+    importFullState,
+    notify,
     enableMfa,
     disableMfa,
     signOut,
   } = useLifeline();
 
+  const [tab, setTab] = useState<SettingsTab>('general');
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const importInputRef = useRef<HTMLInputElement>(null);
+  const [avatarUploading, setAvatarUploading] = useState(false);
+  const [avatarError, setAvatarError] = useState<string | null>(null);
+  const [showUrlInput, setShowUrlInput] = useState(false);
+  const [urlDraft, setUrlDraft] = useState(state.preferences.avatarUrl ?? '');
   const [mfaDraftSecret, setMfaDraftSecret] = useState<string | null>(null);
   const [mfaDraftCodes, setMfaDraftCodes] = useState<string[]>([]);
   const [mfaVerifyInput, setMfaVerifyInput] = useState('');
+  const [otherSessions, setOtherSessions] = useState([
+    {
+      id: 'sess-phone',
+      name: 'Safari on iOS',
+      kind: 'mobile' as const,
+      lastActive: '2 hours ago',
+      location: 'Local preview session',
+    },
+    {
+      id: 'sess-laptop',
+      name: 'Firefox on Linux',
+      kind: 'desktop' as const,
+      lastActive: 'Yesterday',
+      location: 'Local preview session',
+    },
+  ]);
+
+  const currentDevice = useMemo(() => detectCurrentDevice(), []);
+  const cloudinaryReady = isCloudinaryConfigured();
+  const isLight = state.preferences.theme === 'light';
+  const t = getTranslations(state.preferences.language);
+
+  const totpUri = mfaDraftSecret
+    ? `otpauth://totp/LIFELINE:${encodeURIComponent(state.preferences.email)}?secret=${mfaDraftSecret}&issuer=LIFELINE&algorithm=SHA1&digits=6&period=30`
+    : '';
+
+  const timezoneOptions = useMemo(() => {
+    const tz = state.preferences.timezone;
+    return tz && !TIMEZONES.includes(tz) ? [tz, ...TIMEZONES] : TIMEZONES;
+  }, [state.preferences.timezone]);
+
+  const handleAvatarFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setAvatarError(null);
+    setAvatarUploading(true);
+    try {
+      const result = await uploadProfileAvatar(file);
+      updatePreferences({ avatarUrl: result.url });
+      setUrlDraft(result.url);
+      notify(
+        result.source === 'cloudinary'
+          ? 'Profile photo uploaded to Cloudinary'
+          : 'Profile photo saved locally (add Cloudinary env vars for cloud sync)',
+        result.source === 'cloudinary' ? 'success' : 'info',
+      );
+    } catch (err) {
+      setAvatarError(err instanceof Error ? err.message : 'Failed to upload image.');
+    } finally {
+      setAvatarUploading(false);
+    }
+  };
+
+  const applyAvatarUrl = () => {
+    const trimmed = urlDraft.trim();
+    if (!trimmed) return;
+    if (!/^https?:\/\//i.test(trimmed) && !trimmed.startsWith('data:image/')) {
+      setAvatarError('Enter a valid https:// image URL.');
+      return;
+    }
+    setAvatarError(null);
+    updatePreferences({ avatarUrl: trimmed });
+    setShowUrlInput(false);
+    notify('Profile photo updated');
+  };
+
+  const handleExportJson = () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `lifeline-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    notify('Backup JSON exported');
+  };
+
+  const handleImportJson = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result)) as LifelineState;
+        importFullState(parsed);
+      } catch {
+        notify('Could not parse JSON backup file', 'warning');
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  const copyText = (text: string, label: string) => {
+    navigator.clipboard?.writeText(text).then(
+      () => notify(`${label} copied`),
+      () => notify(`Could not copy ${label}`, 'warning'),
+    );
+  };
 
   const startMfaSetup = () => {
     setMfaDraftSecret(generateMfaSecret(24));
@@ -143,8 +488,15 @@ export function SettingsPage() {
     { key: 'aiAccessRelationships', label: 'Relationships (private by default)' },
   ];
 
+  const lastSignedInStr = state.preferences.security.lastSignedInAt
+    ? new Date(state.preferences.security.lastSignedInAt).toLocaleString([], {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      })
+    : 'Current session';
+
   return (
-    <div className="w-full space-y-6">
+    <div className="mx-auto w-full max-w-5xl space-y-6">
       <PageHero
         eyebrow="Control · Your Secrets Stay Yours"
         lead="Preferences &"
@@ -152,297 +504,1361 @@ export function SettingsPage() {
         description="You choose what gets tracked, remembered, spoken, and shared with your companion."
       />
 
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
-        <div className="min-w-0 space-y-5">
-      {/* Profile & Appearance */}
-      <section className="lifeline-glass p-6 md:p-7 space-y-4">
-        <h3 className="font-hero font-bold text-lg">
-          Profile &amp; <span className="font-editorial text-[1.12em]">appearance</span>
-        </h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="text-xs text-[var(--text-secondary)] block mb-1.5">Display Name</label>
-            <input
-              value={state.preferences.displayName}
-              onChange={(e) => updatePreferences({ displayName: e.target.value })}
-              className="lifeline-input"
-            />
-          </div>
-          <div>
-            <label className="text-xs text-[var(--text-secondary)] block mb-1.5">Daily Focus</label>
-            <input
-              value={state.preferences.primaryFocus}
-              onChange={(e) => updatePreferences({ primaryFocus: e.target.value })}
-              className="lifeline-input"
-            />
-          </div>
-        </div>
-        <ToggleRow
-          label="Dark Mode"
-          description="Obsidian atmospheric minimalism (turn off for light theme)."
-          checked={state.preferences.theme === 'dark'}
-          onChange={(v) => updatePreferences({ theme: v ? 'dark' : 'light' })}
-        />
+      {/* Category Tabs */}
+      <nav aria-label="Settings categories" className="flex items-center gap-1.5 overflow-x-auto pb-1">
+        {SETTINGS_TABS.map((item) => {
+          const Icon = item.icon;
+          const active = tab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setTab(item.id)}
+              className={`relative shrink-0 inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold border transition-colors ${
+                active
+                  ? 'border-cyan/35 text-cyan'
+                  : 'border-[var(--border-subtle)] bg-white/[0.03] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]'
+              }`}
+            >
+              {active && (
+                <motion.span
+                  layoutId="settingsActiveTab"
+                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  className="absolute inset-0 rounded-full bg-cyan/[0.12]"
+                />
+              )}
+              <Icon className="relative z-10 h-3.5 w-3.5" />
+              <span className="relative z-10">{t.settingsTabs[item.id] ?? item.label}</span>
+            </button>
+          );
+        })}
+      </nav>
 
-        {/* Color Theme Palette */}
-        <div className="py-4 border-b border-[var(--border-subtle)] space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <div className="text-sm font-semibold">Color Palette</div>
-              <div className="text-xs text-[var(--text-muted)] mt-0.5">
-                Pick an accent theme tuned for both dark and light modes.
-              </div>
-            </div>
-            <span className="text-[11px] font-semibold capitalize text-cyan px-2.5 py-0.5 rounded-full bg-cyan/10 border border-cyan/25">
-              {PALETTES.find((p) => p.id === (state.preferences.accentPalette ?? 'cyan'))?.label ?? 'Ocean'}
-            </span>
-          </div>
-          <div
-            role="radiogroup"
-            aria-label="Color palette"
-            className="grid grid-cols-3 sm:grid-cols-6 gap-2.5"
-          >
-            {PALETTES.map((p) => {
-              const active = (state.preferences.accentPalette ?? 'cyan') === p.id;
-              const isLight = state.preferences.theme === 'light';
-              const swatch = isLight ? p.lightSwatch : p.darkSwatch;
-              const ring = isLight ? p.lightRing : p.darkRing;
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  onClick={() => updatePreferences({ accentPalette: p.id })}
-                  className={`group flex flex-col items-center gap-2 rounded-2xl p-3 border transition-all ${
-                    active
-                      ? 'bg-cyan/10 border-cyan/50 shadow-[0_8px_22px_-12px_rgb(var(--accent-cyan)/0.55)]'
-                      : 'bg-white/[0.03] border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:bg-white/[0.06]'
-                  }`}
-                >
-                  <span
-                    className="relative flex h-9 w-9 items-center justify-center rounded-full transition-transform group-hover:scale-110"
-                    style={{
-                      background: swatch,
-                      boxShadow: active ? `0 0 0 2px var(--bg-surface), 0 0 0 4px ${ring}` : 'inset 0 1px 0 rgba(255,255,255,0.4)',
-                    }}
-                  >
-                    {active && (
-                      <Check
-                        className="h-4 w-4 stroke-[3]"
-                        style={{ color: isLight ? '#ffffff' : '#090b12' }}
+      <motion.div
+        key={tab}
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.16, ease: 'easeOut' }}
+      >
+        {/* ── TAB 1: GENERAL ── */}
+        {tab === 'general' && (
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+            <section className="lifeline-glass p-6 md:p-7 space-y-5">
+              <h3 className="font-hero font-bold text-lg">
+                Profile &amp; <span className="font-editorial text-[1.12em]">photo</span>
+              </h3>
+
+              <div className="p-4 rounded-2xl bg-white/[0.03] border border-[var(--border-subtle)] space-y-3">
+                <div className="flex items-center gap-4">
+                  <div className="relative h-20 w-20 shrink-0">
+                    {state.preferences.avatarUrl ? (
+                      <img
+                        src={state.preferences.avatarUrl}
+                        alt={state.preferences.displayName}
+                        className="h-20 w-20 rounded-full object-cover border-2 border-cyan/45 shadow-[0_10px_28px_-12px_rgb(var(--accent-cyan)/0.55)]"
                       />
+                    ) : (
+                      <div className="h-20 w-20 rounded-full border-2 border-cyan/35 bg-cyan/15 flex items-center justify-center font-hero font-extrabold text-2xl text-cyan">
+                        {state.preferences.displayName.slice(0, 1).toUpperCase()}
+                      </div>
                     )}
-                  </span>
-                  <span className={`text-[11px] font-medium ${active ? 'text-[var(--text-primary)] font-semibold' : 'text-[var(--text-secondary)]'}`}>
-                    {p.label}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-        <ToggleRow
-          label="Reduced Motion"
-          description="Minimizes animations for accessibility and battery savings."
-          checked={state.preferences.reducedMotion}
-          onChange={(v) => updatePreferences({ reducedMotion: v })}
-        />
-        <ToggleRow
-          label="Floating AI Orb"
-          description="Show subtle quick-access companion orb in the corner."
-          checked={state.preferences.aiOrbVisible}
-          onChange={(v) => updatePreferences({ aiOrbVisible: v })}
-        />
-      </section>
+                    <button
+                      type="button"
+                      disabled={avatarUploading}
+                      onClick={() => fileInputRef.current?.click()}
+                      aria-label="Upload profile photo"
+                      style={{ background: 'var(--brand-btn-grad)', color: 'var(--brand-btn-fg)' }}
+                      className="absolute -bottom-0.5 -right-0.5 flex h-7 w-7 items-center justify-center rounded-full shadow-md transition-transform hover:scale-105 disabled:opacity-60"
+                    >
+                      {avatarUploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Camera className="h-3.5 w-3.5" />}
+                    </button>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/gif"
+                      onChange={handleAvatarFile}
+                      className="hidden"
+                    />
+                  </div>
+                  <div className="flex-1 min-w-0 space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-semibold">Avatar</span>
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium border ${
+                          cloudinaryReady
+                            ? 'bg-mint/15 text-mint border-mint/25'
+                            : 'bg-white/[0.05] text-[var(--text-muted)] border-[var(--border-subtle)]'
+                        }`}
+                      >
+                        <Cloud className="h-3 w-3" />
+                        {cloudinaryReady ? 'Cloudinary ready' : 'Local preview'}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
+                      {cloudinaryReady
+                        ? 'Auto face-cropped via Cloudinary and synced to your sidebar.'
+                        : 'Set VITE_CLOUDINARY_* in .env for cloud upload.'}
+                    </p>
+                  </div>
+                </div>
 
-      {/* Voice & Audio (Optional by Design) */}
-      <section className="lifeline-card p-6 md:p-7 space-y-2">
-        <div className="flex items-center justify-between mb-2">
-          <h3 className="font-hero font-bold text-lg">
-            Voice &amp; <span className="font-editorial text-[1.12em]">audio</span>
-          </h3>
-          <button
-            type="button"
-            onClick={() => speakText('Hello from LIFELINE. Text mode is always available.')}
-            disabled={!state.voice.voiceOutputEnabled}
-            className="lifeline-btn-ghost py-1.5 px-3 text-xs disabled:opacity-40"
-          >
-            <Volume2 className="w-3.5 h-3.5 text-cyan" /> Test Voice
-          </button>
-        </div>
-        <ToggleRow
-          label="Voice Output"
-          description="Master switch for spoken AI replies. Defaults to OFF."
-          checked={state.voice.voiceOutputEnabled}
-          onChange={(v) => updateVoice({ voiceOutputEnabled: v })}
-        />
-        <ToggleRow
-          label="Automatically Speak AI Responses"
-          description="Read replies aloud only when Voice Output is ON."
-          checked={state.voice.autoSpeakResponses}
-          onChange={(v) => updateVoice({ autoSpeakResponses: v })}
-        />
-        <ToggleRow
-          label="Speak Notifications"
-          description="Optional spoken reminders when the app is open."
-          checked={state.voice.speakNotifications}
-          onChange={(v) => updateVoice({ speakNotifications: v })}
-        />
-        <ToggleRow
-          label="Retain Raw Audio Recordings"
-          description="Off by default. When disabled, audio is discarded after transcription."
-          checked={state.voice.retainRawAudio}
-          onChange={(v) => updateVoice({ retainRawAudio: v })}
-        />
-        <div className="pt-4 flex items-center gap-4">
-          <span className="text-xs text-[var(--text-secondary)]">Speaking Speed</span>
-          <input
-            type="range"
-            min={0.7}
-            max={1.5}
-            step={0.05}
-            value={state.voice.speakingRate}
-            onChange={(e) => updateVoice({ speakingRate: Number(e.target.value) })}
-            className="flex-1 accent-[#00F0FF]"
-          />
-          <span className="font-mono text-xs tabular-nums">{state.voice.speakingRate.toFixed(2)}×</span>
-        </div>
-      </section>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={avatarUploading}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="lifeline-btn-primary py-1.5 px-3.5 text-xs disabled:opacity-60"
+                  >
+                    {avatarUploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
+                    {avatarUploading ? 'Uploading…' : 'Upload photo'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setUrlDraft(state.preferences.avatarUrl?.startsWith('http') ? state.preferences.avatarUrl : '');
+                      setShowUrlInput((v) => !v);
+                    }}
+                    className="lifeline-btn-ghost py-1.5 px-3 text-xs"
+                  >
+                    <Link2 className="h-3.5 w-3.5" /> Paste URL
+                  </button>
+                  {state.preferences.avatarUrl && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        updatePreferences({ avatarUrl: null });
+                        setUrlDraft('');
+                        notify('Profile photo removed', 'info');
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium border border-rose/30 text-rose hover:bg-rose/10 transition-colors"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" /> Remove
+                    </button>
+                  )}
+                </div>
 
-      {/* Security & Optional MFA (Default OFF) */}
-      <section className="lifeline-card p-6 md:p-7 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <KeyRound className="w-4 h-4 text-cyan" />
-            <h3 className="font-hero font-bold text-lg">
-              Multi-factor <span className="font-editorial text-[1.12em]">auth</span>
-            </h3>
-          </div>
-          <span
-            className={`px-3 py-1 rounded-full text-[10px] font-mono uppercase tracking-wider ${
-              state.preferences.security.mfaEnabled
-                ? 'bg-mint/15 text-mint border border-mint/25'
-                : 'bg-white/[0.05] text-[var(--text-muted)] border border-[var(--border-subtle)]'
-            }`}
-          >
-            {state.preferences.security.mfaEnabled ? 'MFA Enabled' : 'MFA OFF (Default)'}
-          </span>
-        </div>
+                {showUrlInput && (
+                  <div className="flex flex-col sm:flex-row gap-2 pt-2 border-t border-[var(--border-subtle)]">
+                    <input
+                      type="url"
+                      value={urlDraft}
+                      onChange={(e) => setUrlDraft(e.target.value)}
+                      placeholder="https://res.cloudinary.com/..."
+                      className="lifeline-input flex-1 text-xs py-2"
+                    />
+                    <button type="button" onClick={applyAvatarUrl} className="lifeline-btn-primary py-2 px-4 text-xs">
+                      Save URL
+                    </button>
+                  </div>
+                )}
+                {avatarError && <p className="text-xs text-rose">{avatarError}</p>}
+              </div>
 
-        <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-          Authenticator-app MFA is optional and turned off by default. Enable it anytime to add a 6-digit challenge after Gmail OTP sign-in.
-        </p>
+              <div className="space-y-3.5">
+                <div>
+                  <label className="text-xs text-[var(--text-secondary)] block mb-1.5">Display Name</label>
+                  <input
+                    value={state.preferences.displayName}
+                    onChange={(e) => updatePreferences({ displayName: e.target.value })}
+                    className="lifeline-input"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs text-[var(--text-secondary)] block mb-1.5">Daily Focus</label>
+                  <input
+                    value={state.preferences.primaryFocus}
+                    onChange={(e) => updatePreferences({ primaryFocus: e.target.value })}
+                    className="lifeline-input"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs text-[var(--text-secondary)] block mb-1.5">Account Email</label>
+                  <input value={state.preferences.email} readOnly className="lifeline-input opacity-65 cursor-default" />
+                </div>
+              </div>
+            </section>
 
-        {!state.preferences.security.mfaEnabled && !mfaDraftSecret && (
-          <button type="button" onClick={startMfaSetup} className="lifeline-btn-primary text-xs">
-            Enable Optional MFA
-          </button>
-        )}
+            <section className="lifeline-card p-6 md:p-7 space-y-5">
+              <div className="flex items-center gap-2.5">
+                <Globe className="w-4 h-4 text-cyan" />
+                <h3 className="font-hero font-bold text-lg">
+                  Region &amp; <span className="font-editorial text-[1.12em]">defaults</span>
+                </h3>
+              </div>
 
-        {mfaDraftSecret && (
-          <div className="p-5 rounded-3xl bg-white/[0.03] border border-cyan/30 space-y-3.5">
-            <div className="text-xs font-semibold">1. Add this setup key to your authenticator app:</div>
-            <div className="font-mono text-sm tracking-wider text-cyan break-all bg-[var(--surface-highlight)] p-3 rounded-2xl border border-[var(--border-subtle)]">
-              {mfaDraftSecret}
-            </div>
-            <div className="text-xs font-semibold">2. Save your backup recovery codes:</div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 font-mono text-xs">
-              {mfaDraftCodes.map((c) => (
-                <span key={c} className="px-3 py-2 rounded-xl bg-[var(--surface-highlight)] border border-[var(--border-subtle)] text-center">
-                  {c}
-                </span>
-              ))}
-            </div>
-            <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
-              <input
-                maxLength={6}
-                value={mfaVerifyInput}
-                onChange={(e) => setMfaVerifyInput(e.target.value.replace(/\D/g, ''))}
-                placeholder="Enter 6-digit app code"
-                className="lifeline-input flex-1 font-mono"
-              />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className="text-xs text-[var(--text-secondary)] block mb-1.5">Timezone</label>
+                  <select
+                    value={state.preferences.timezone}
+                    onChange={(e) => updatePreferences({ timezone: e.target.value })}
+                    className="lifeline-input"
+                  >
+                    {timezoneOptions.map((tz) => (
+                      <option key={tz} value={tz}>
+                        {tz}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="text-xs text-[var(--text-secondary)] block mb-1.5">Language</label>
+                  <select
+                    value={state.preferences.language ?? 'en'}
+                    onChange={(e) =>
+                      updatePreferences({ language: e.target.value as NonNullable<UserPreferences['language']> })
+                    }
+                    className="lifeline-input"
+                  >
+                    <option value="en">English</option>
+                    <option value="hi">Hindi</option>
+                    <option value="es">Spanish</option>
+                    <option value="fr">French</option>
+                    <option value="ja">Japanese</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="space-y-3 pt-2 border-t border-[var(--border-subtle)]">
+                <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-secondary)]">
+                  <SlidersHorizontal className="h-3.5 w-3.5 text-cyan" />
+                  <span>Format &amp; Readability</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div className="space-y-1.5">
+                    <div className="text-[11px] text-[var(--text-muted)]">Text Size</div>
+                    <div className="flex p-1 rounded-xl bg-white/[0.04] border border-[var(--border-subtle)] gap-0.5">
+                      {(['small', 'default', 'large'] as const).map((sz) => {
+                        const active = (state.preferences.fontScale ?? 'default') === sz;
+                        return (
+                          <button
+                            key={sz}
+                            type="button"
+                            onClick={() => updatePreferences({ fontScale: sz })}
+                            className={`flex-1 rounded-lg py-1.5 text-[11px] font-semibold transition-colors ${
+                              active ? 'bg-cyan/[0.15] text-cyan' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                            }`}
+                          >
+                            {sz === 'default' ? 'M' : sz === 'small' ? 'S' : 'L'}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <div className="text-[11px] text-[var(--text-muted)]">Clock</div>
+                    <div className="flex p-1 rounded-xl bg-white/[0.04] border border-[var(--border-subtle)] gap-0.5">
+                      {(['12h', '24h'] as const).map((fmt) => {
+                        const active = (state.preferences.clockFormat ?? '12h') === fmt;
+                        return (
+                          <button
+                            key={fmt}
+                            type="button"
+                            onClick={() => updatePreferences({ clockFormat: fmt })}
+                            className={`flex-1 rounded-lg py-1.5 text-[11px] font-semibold transition-colors ${
+                              active ? 'bg-cyan/[0.15] text-cyan' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                            }`}
+                          >
+                            {fmt}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <div className="text-[11px] text-[var(--text-muted)]">Week Start</div>
+                    <div className="flex p-1 rounded-xl bg-white/[0.04] border border-[var(--border-subtle)] gap-0.5">
+                      {(['monday', 'sunday'] as const).map((d) => {
+                        const active = (state.preferences.weekStartsOn ?? 'monday') === d;
+                        return (
+                          <button
+                            key={d}
+                            type="button"
+                            onClick={() => updatePreferences({ weekStartsOn: d })}
+                            className={`flex-1 rounded-lg py-1.5 text-[11px] font-semibold capitalize transition-colors ${
+                              active ? 'bg-cyan/[0.15] text-cyan' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                            }`}
+                          >
+                            {d.slice(0, 3)}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-1 border-t border-[var(--border-subtle)]">
+                <ToggleRow
+                  label="Compact Layout"
+                  description="Tighter card corners and vertical spacing."
+                  checked={Boolean(state.preferences.compactMode)}
+                  onChange={(v) => updatePreferences({ compactMode: v })}
+                />
+                <ToggleRow
+                  label="Reduced Motion"
+                  description="Minimizes animations for accessibility and battery savings."
+                  checked={state.preferences.reducedMotion}
+                  onChange={(v) => updatePreferences({ reducedMotion: v })}
+                />
+                <ToggleRow
+                  label="Floating AI Orb"
+                  description="Show quick-access companion orb in the corner."
+                  checked={state.preferences.aiOrbVisible}
+                  onChange={(v) => updatePreferences({ aiOrbVisible: v })}
+                />
+              </div>
+
               <button
                 type="button"
-                disabled={mfaVerifyInput.length !== 6}
-                onClick={confirmMfaSetup}
-                className="lifeline-btn-primary disabled:opacity-40"
+                onClick={() => setTab('personalization')}
+                className="w-full lifeline-btn-ghost text-xs justify-between px-4 py-2.5"
               >
-                Confirm &amp; Enable
+                <span className="inline-flex items-center gap-2">
+                  <Palette className="h-3.5 w-3.5 text-cyan" />
+                  Customize Theme, Color Palette &amp; Layout
+                </span>
+                <span className="text-cyan">→</span>
               </button>
-              <button type="button" onClick={() => setMfaDraftSecret(null)} className="lifeline-btn-ghost">
-                Cancel
-              </button>
+            </section>
+          </div>
+        )}
+
+        {/* ── TAB 2: PERSONALIZATION (Themes, Palettes, Layouts, Backgrounds, FX) ── */}
+        {tab === 'personalization' && (
+          <div className="space-y-5">
+            {/* Theme Mode & 6-Color Palette */}
+            <section className="lifeline-glass p-6 md:p-7 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="font-hero font-bold text-lg">
+                    Theme &amp; <span className="font-editorial text-[1.12em]">palette</span>
+                  </h3>
+                  <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                    Pick dark or light mode and an accent color palette synced everywhere.
+                  </p>
+                </div>
+                <div className="inline-flex p-1 rounded-full bg-white/[0.04] border border-[var(--border-subtle)] gap-1">
+                  <button
+                    type="button"
+                    onClick={() => updatePreferences({ theme: 'dark' })}
+                    className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-all ${
+                      !isLight ? 'lifeline-btn-primary py-1.5' : 'text-[var(--text-secondary)]'
+                    }`}
+                  >
+                    Dark
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => updatePreferences({ theme: 'light' })}
+                    className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-all ${
+                      isLight ? 'lifeline-btn-primary py-1.5' : 'text-[var(--text-secondary)]'
+                    }`}
+                  >
+                    Light
+                  </button>
+                </div>
+              </div>
+
+              <div role="radiogroup" aria-label="Color palette" className="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
+                {PALETTES.map((p) => {
+                  const active = (state.preferences.accentPalette ?? 'cyan') === p.id;
+                  const swatch = isLight ? p.lightSwatch : p.darkSwatch;
+                  const ring = isLight ? p.lightRing : p.darkRing;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => updatePreferences({ accentPalette: p.id })}
+                      className={`group flex flex-col items-center gap-2 rounded-2xl p-3 border transition-all ${
+                        active
+                          ? 'bg-cyan/[0.12] border-cyan/50 shadow-[0_8px_22px_-12px_rgb(var(--accent-cyan)/0.55)]'
+                          : 'bg-white/[0.03] border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:bg-white/[0.06]'
+                      }`}
+                    >
+                      <span
+                        className="relative flex h-9 w-9 items-center justify-center rounded-full transition-transform group-hover:scale-110"
+                        style={{
+                          background: swatch,
+                          boxShadow: active
+                            ? `0 0 0 2px var(--bg-surface), 0 0 0 4px ${ring}`
+                            : 'inset 0 1px 0 rgba(255,255,255,0.4)',
+                        }}
+                      >
+                        {active && (
+                          <Check className="h-4 w-4 stroke-[3]" style={{ color: isLight ? '#ffffff' : '#090b12' }} />
+                        )}
+                      </span>
+                      <span className={`text-[11px] font-medium ${active ? 'text-[var(--text-primary)] font-semibold' : 'text-[var(--text-secondary)]'}`}>
+                        {p.label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* Quick Vibe Presets */}
+            <section className="lifeline-card p-6 md:p-7 space-y-3.5">
+              <div>
+                <h3 className="font-hero font-bold text-lg">
+                  Quick vibe <span className="font-editorial text-[1.12em]">presets</span>
+                </h3>
+                <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                  Jump into a curated aesthetic in one click, then fine-tune anything below.
+                </p>
+              </div>
+              <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5">
+                {VIBE_PRESETS.map((preset) => (
+                  <button
+                    key={preset.name}
+                    type="button"
+                    onClick={() => {
+                      updatePreferences(preset.patch);
+                      notify(`Applied "${preset.name}" vibe`);
+                    }}
+                    className="group rounded-2xl p-3.5 border border-[var(--border-subtle)] bg-white/[0.03] hover:border-cyan/45 hover:bg-cyan/[0.08] text-left transition-all"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-semibold group-hover:text-cyan transition-colors">
+                        {preset.name}
+                      </span>
+                      <Sparkles className="h-3.5 w-3.5 text-cyan opacity-70 group-hover:opacity-100" />
+                    </div>
+                    <div className="text-[11px] text-[var(--text-muted)] mt-1">{preset.desc}</div>
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            {/* Navigation Layout Designs */}
+            <section className="lifeline-glass p-6 md:p-7 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="font-hero font-bold text-lg">
+                    Layout <span className="font-editorial text-[1.12em]">architecture</span>
+                  </h3>
+                  <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                    Transform how you navigate LIFELINE — switches instantly across the whole app.
+                  </p>
+                </div>
+                <span className="rounded-full bg-cyan/10 border border-cyan/25 px-3 py-1 text-[11px] font-semibold text-cyan">
+                  {LAYOUT_DESIGNS.find((l) => l.id === (state.preferences.layoutStyle ?? 'sidebar'))?.label}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+                {LAYOUT_DESIGNS.map((l) => {
+                  const active = (state.preferences.layoutStyle ?? 'sidebar') === l.id;
+                  return (
+                    <button
+                      key={l.id}
+                      type="button"
+                      onClick={() => updatePreferences({ layoutStyle: l.id })}
+                      className={`group flex flex-col gap-3 rounded-2xl p-3.5 border text-left transition-all ${
+                        active
+                          ? 'bg-cyan/[0.12] border-cyan/50 shadow-[0_10px_28px_-14px_rgb(var(--accent-cyan)/0.6)]'
+                          : 'bg-white/[0.03] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
+                      }`}
+                    >
+                      <div className="relative h-20 w-full rounded-xl bg-[var(--bg-main)] border border-[var(--border-subtle)] overflow-hidden p-1.5 flex gap-1.5">
+                        {l.id === 'sidebar' && (
+                          <>
+                            <div className="w-1/4 h-full rounded-md bg-cyan/20 border border-cyan/30 flex flex-col gap-1 p-1">
+                              <span className="h-1.5 w-full rounded-full bg-cyan/70" />
+                              <span className="h-1 w-3/4 rounded-full bg-[var(--border-strong)]" />
+                              <span className="h-1 w-2/3 rounded-full bg-[var(--border-strong)]" />
+                            </div>
+                            <div className="flex-1 flex flex-col gap-1.5">
+                              <div className="h-2.5 w-full rounded bg-[var(--surface-highlight)] border border-[var(--border-subtle)]" />
+                              <div className="flex-1 grid grid-cols-2 gap-1">
+                                <div className="rounded bg-[var(--surface-highlight)] border border-[var(--border-subtle)]" />
+                                <div className="rounded bg-[var(--surface-highlight)] border border-[var(--border-subtle)]" />
+                              </div>
+                            </div>
+                          </>
+                        )}
+                        {l.id === 'rail' && (
+                          <>
+                            <div className="w-3 h-full rounded-md bg-cyan/20 border border-cyan/30 flex flex-col items-center gap-1 py-1">
+                              <span className="h-1.5 w-1.5 rounded-full bg-cyan" />
+                              <span className="h-1 w-1 rounded-full bg-[var(--border-strong)]" />
+                              <span className="h-1 w-1 rounded-full bg-[var(--border-strong)]" />
+                            </div>
+                            <div className="flex-1 flex flex-col gap-1.5">
+                              <div className="h-2.5 w-full rounded bg-[var(--surface-highlight)] border border-[var(--border-subtle)]" />
+                              <div className="flex-1 rounded bg-[var(--surface-highlight)] border border-[var(--border-subtle)]" />
+                            </div>
+                          </>
+                        )}
+                        {l.id === 'topbar' && (
+                          <div className="flex-1 flex flex-col gap-1.5">
+                            <div className="h-2.5 w-full rounded bg-[var(--surface-highlight)] border border-[var(--border-subtle)]" />
+                            <div className="h-3 w-full rounded-full bg-cyan/20 border border-cyan/30 flex items-center gap-1 px-1.5">
+                              <span className="h-1 w-4 rounded-full bg-cyan" />
+                              <span className="h-1 w-3 rounded-full bg-[var(--border-strong)]" />
+                              <span className="h-1 w-3 rounded-full bg-[var(--border-strong)]" />
+                            </div>
+                            <div className="flex-1 grid grid-cols-3 gap-1">
+                              <div className="rounded bg-[var(--surface-highlight)] border border-[var(--border-subtle)]" />
+                              <div className="rounded bg-[var(--surface-highlight)] border border-[var(--border-subtle)] col-span-2" />
+                            </div>
+                          </div>
+                        )}
+                        {l.id === 'dock' && (
+                          <div className="relative flex-1 flex flex-col gap-1.5">
+                            <div className="h-2.5 w-full rounded bg-[var(--surface-highlight)] border border-[var(--border-subtle)]" />
+                            <div className="flex-1 grid grid-cols-2 gap-1 pb-3">
+                              <div className="rounded bg-[var(--surface-highlight)] border border-[var(--border-subtle)]" />
+                              <div className="rounded bg-[var(--surface-highlight)] border border-[var(--border-subtle)]" />
+                            </div>
+                            <div className="absolute bottom-0.5 left-1/2 -translate-x-1/2 h-3 w-2/3 rounded-full bg-cyan/25 border border-cyan/45 flex items-center justify-center gap-1">
+                              <span className="h-1 w-1 rounded-full bg-cyan" />
+                              <span className="h-1 w-1 rounded-full bg-cyan/70" />
+                              <span className="h-1 w-1 rounded-full bg-cyan/70" />
+                            </div>
+                          </div>
+                        )}
+                        {active && (
+                          <span
+                            className="absolute top-1.5 right-1.5 flex h-4 w-4 items-center justify-center rounded-full"
+                            style={{ background: 'var(--brand-btn-grad)', color: 'var(--brand-btn-fg)' }}
+                          >
+                            <Check className="h-2.5 w-2.5 stroke-[3]" />
+                          </span>
+                        )}
+                      </div>
+                      <div>
+                        <div className={`text-sm font-semibold ${active ? 'text-cyan' : ''}`}>{l.label}</div>
+                        <div className="text-[11px] text-[var(--text-muted)] mt-0.5">{l.desc}</div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* Card Surface, Corners, Blur, Fonts & FX */}
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+              <section className="lifeline-card p-6 md:p-7 space-y-4">
+                <h3 className="font-hero font-bold text-lg">
+                  Card <span className="font-editorial text-[1.12em]">surface</span>
+                </h3>
+                <div className="grid grid-cols-2 gap-2.5">
+                  {CARD_STYLES.map((cs) => {
+                    const active = (state.preferences.cardStyle ?? 'glass') === cs.id;
+                    return (
+                      <button
+                        key={cs.id}
+                        type="button"
+                        onClick={() => updatePreferences({ cardStyle: cs.id })}
+                        className={`rounded-2xl p-3.5 border text-left transition-all ${
+                          active
+                            ? 'bg-cyan/[0.12] border-cyan/45'
+                            : 'bg-white/[0.03] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
+                        }`}
+                      >
+                        <div className={`text-sm font-semibold ${active ? 'text-cyan' : ''}`}>{cs.label}</div>
+                        <div className="text-[11px] text-[var(--text-muted)] mt-0.5">{cs.desc}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="space-y-2.5 pt-3 border-t border-[var(--border-subtle)]">
+                  <div className="text-sm font-semibold">Corner Geometry</div>
+                  <div className="grid grid-cols-3 gap-2">
+                    {CORNER_STYLES.map((c) => {
+                      const active = (state.preferences.cornerStyle ?? 'rounded') === c.id;
+                      const radius = c.id === 'sharp' ? '4px' : c.id === 'pill' ? '22px' : '12px';
+                      return (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => updatePreferences({ cornerStyle: c.id })}
+                          className={`flex flex-col items-center gap-2 p-3 border transition-all ${
+                            active
+                              ? 'bg-cyan/[0.12] border-cyan/45 text-cyan font-semibold'
+                              : 'bg-white/[0.03] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+                          }`}
+                          style={{ borderRadius: radius }}
+                        >
+                          <span
+                            className="h-5 w-8 border-2"
+                            style={{
+                              borderRadius: radius,
+                              borderColor: active ? 'rgb(var(--accent-cyan))' : 'var(--border-strong)',
+                            }}
+                          />
+                          <span className="text-[11px]">{c.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </section>
+
+              <section className="lifeline-card p-6 md:p-7 space-y-5">
+                <div className="space-y-3">
+                  <h3 className="font-hero font-bold text-lg">
+                    Glass &amp; <span className="font-editorial text-[1.12em]">typography</span>
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <div className="text-[11px] text-[var(--text-muted)]">Glass Frost</div>
+                      <div className="flex p-1 rounded-xl bg-white/[0.04] border border-[var(--border-subtle)] gap-1">
+                        {BLUR_LEVELS.map((b) => {
+                          const active = (state.preferences.blurIntensity ?? 'medium') === b.id;
+                          return (
+                            <button
+                              key={b.id}
+                              type="button"
+                              onClick={() => updatePreferences({ blurIntensity: b.id })}
+                              className={`flex-1 rounded-lg py-1.5 text-[11px] font-semibold transition-colors ${
+                                active ? 'bg-cyan/[0.15] text-cyan' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                              }`}
+                            >
+                              {b.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                    <div className="space-y-1.5">
+                      <div className="text-[11px] text-[var(--text-muted)]">Heading Font</div>
+                      <div className="flex p-1 rounded-xl bg-white/[0.04] border border-[var(--border-subtle)] gap-1">
+                        {FONT_PAIRS.map((f) => {
+                          const active = (state.preferences.fontPair ?? 'editorial') === f.id;
+                          return (
+                            <button
+                              key={f.id}
+                              type="button"
+                              onClick={() => updatePreferences({ fontPair: f.id })}
+                              className={`flex-1 rounded-lg py-1.5 text-[11px] font-semibold transition-colors inline-flex items-center justify-center gap-1 ${
+                                active ? 'bg-cyan/[0.15] text-cyan' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                              }`}
+                            >
+                              <span className={f.cls}>{f.sample}</span>
+                              <span>{f.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div className="pt-2 border-t border-[var(--border-subtle)]">
+                  <ToggleRow
+                    label="Cursor Spotlight"
+                    description="Soft accent glow that follows your mouse across the workspace."
+                    checked={Boolean(state.preferences.cursorGlow)}
+                    onChange={(v) => updatePreferences({ cursorGlow: v })}
+                  />
+                  <ToggleRow
+                    label="Ambient Border Glow"
+                    description="Adds a subtle colored rim glow around all cards."
+                    checked={Boolean(state.preferences.glowBorders)}
+                    onChange={(v) => updatePreferences({ glowBorders: v })}
+                  />
+                </div>
+              </section>
+            </div>
+
+            {/* Background Atmospheres */}
+            <section className="lifeline-glass p-6 md:p-7 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="font-hero font-bold text-lg">
+                    Background <span className="font-editorial text-[1.12em]">atmosphere</span>
+                  </h3>
+                  <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                    Pick the living canvas behind your workspace — adapts automatically to your palette.
+                  </p>
+                </div>
+                <span className="rounded-full bg-cyan/10 border border-cyan/25 px-3 py-1 text-[11px] font-semibold text-cyan">
+                  {ATMOSPHERE_STYLES.find((a) => a.id === (state.preferences.atmosphereStyle ?? 'aurora'))?.label}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                {ATMOSPHERE_STYLES.map((a) => {
+                  const active = (state.preferences.atmosphereStyle ?? 'aurora') === a.id;
+                  return (
+                    <button
+                      key={a.id}
+                      type="button"
+                      onClick={() => updatePreferences({ atmosphereStyle: a.id })}
+                      className={`group flex flex-col gap-2 rounded-2xl p-2 border text-left transition-all ${
+                        active
+                          ? 'bg-cyan/[0.12] border-cyan/50 shadow-[0_8px_22px_-12px_rgb(var(--accent-cyan)/0.55)]'
+                          : 'bg-white/[0.03] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
+                      }`}
+                    >
+                      <span
+                        className="relative block h-14 w-full rounded-xl border border-[var(--border-subtle)] overflow-hidden"
+                        style={{
+                          background: a.preview,
+                          backgroundSize: a.id === 'grid' ? '12px 12px' : a.id === 'dots' ? '10px 10px' : undefined,
+                        }}
+                      >
+                        {active && (
+                          <span
+                            className="absolute top-1.5 right-1.5 flex h-4 w-4 items-center justify-center rounded-full"
+                            style={{ background: 'var(--brand-btn-grad)', color: 'var(--brand-btn-fg)' }}
+                          >
+                            <Check className="h-2.5 w-2.5 stroke-[3]" />
+                          </span>
+                        )}
+                      </span>
+                      <span className="px-0.5">
+                        <span className={`block text-[11px] font-semibold truncate ${active ? 'text-cyan' : ''}`}>
+                          {a.label}
+                        </span>
+                        <span className="block text-[10px] text-[var(--text-muted)] truncate">{a.desc}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          </div>
+        )}
+
+        {/* ── TAB 3: TARGETS & AI SPECIFICATIONS ── */}
+        {tab === 'targets' && (
+          <div className="space-y-5">
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+              <section className="lifeline-glass p-6 md:p-7 space-y-5">
+                <div className="flex items-center gap-2.5">
+                  <Target className="w-4 h-4 text-cyan" />
+                  <h3 className="font-hero font-bold text-lg">
+                    Daily <span className="font-editorial text-[1.12em]">targets</span>
+                  </h3>
+                </div>
+
+                {/* Quick Target Presets */}
+                <div className="grid grid-cols-2 gap-2">
+                  {TARGET_PRESETS.map((tp) => (
+                    <button
+                      key={tp.label}
+                      type="button"
+                      onClick={() => {
+                        updatePreferences({
+                          dailyStudyTargetMin: tp.study,
+                          dailyWaterTargetMl: tp.water,
+                          dailyCalorieTarget: tp.kcal,
+                          dailyProteinTargetG: tp.protein,
+                        });
+                        notify(`Applied "${tp.label}" targets`);
+                      }}
+                      className="rounded-xl p-2.5 border border-[var(--border-subtle)] bg-white/[0.03] hover:border-cyan/45 hover:bg-cyan/[0.08] text-left transition-all"
+                    >
+                      <div className="text-xs font-semibold">{tp.label}</div>
+                      <div className="text-[10px] text-[var(--text-muted)] mt-0.5">{tp.desc}</div>
+                    </button>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-2 gap-3.5 pt-2 border-t border-[var(--border-subtle)]">
+                  <div>
+                    <label className="text-xs text-[var(--text-secondary)] block mb-1.5">Study Target (min)</label>
+                    <input
+                      type="number"
+                      min={30}
+                      max={720}
+                      step={15}
+                      value={state.preferences.dailyStudyTargetMin}
+                      onChange={(e) =>
+                        updatePreferences({ dailyStudyTargetMin: Math.max(30, Number(e.target.value) || 30) })
+                      }
+                      className="lifeline-input tabular-nums"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs text-[var(--text-secondary)] block mb-1.5">Water Target (ml)</label>
+                    <input
+                      type="number"
+                      min={500}
+                      max={6000}
+                      step={100}
+                      value={state.preferences.dailyWaterTargetMl}
+                      onChange={(e) =>
+                        updatePreferences({ dailyWaterTargetMl: Math.max(500, Number(e.target.value) || 500) })
+                      }
+                      className="lifeline-input tabular-nums"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs text-[var(--text-secondary)] block mb-1.5">Calories (kcal)</label>
+                    <input
+                      type="number"
+                      min={1000}
+                      max={5000}
+                      step={50}
+                      value={state.preferences.dailyCalorieTarget}
+                      onChange={(e) =>
+                        updatePreferences({ dailyCalorieTarget: Math.max(1000, Number(e.target.value) || 1000) })
+                      }
+                      className="lifeline-input tabular-nums"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs text-[var(--text-secondary)] block mb-1.5">Protein (g)</label>
+                    <input
+                      type="number"
+                      min={20}
+                      max={300}
+                      step={5}
+                      value={state.preferences.dailyProteinTargetG}
+                      onChange={(e) =>
+                        updatePreferences({ dailyProteinTargetG: Math.max(20, Number(e.target.value) || 20) })
+                      }
+                      className="lifeline-input tabular-nums"
+                    />
+                  </div>
+                </div>
+              </section>
+
+              <section className="lifeline-card p-6 md:p-7 space-y-5">
+                <div className="flex items-center gap-2.5">
+                  <Sparkles className="w-4 h-4 text-cyan" />
+                  <h3 className="font-hero font-bold text-lg">
+                    AI <span className="font-editorial text-[1.12em]">specifications</span>
+                  </h3>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  {(
+                    [
+                      ['calm_supportive', 'Calm & supportive', 'Gentle guidance'],
+                      ['concise_direct', 'Concise & direct', 'Short action bullets'],
+                      ['analytical', 'Analytical', 'Pattern & data focus'],
+                      ['warm_conversational', 'Warm & friendly', 'Natural chat'],
+                    ] as const
+                  ).map(([id, label, desc]) => {
+                    const active = state.preferences.aiTone === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => updatePreferences({ aiTone: id })}
+                        className={`rounded-2xl p-3 border text-left transition-all ${
+                          active
+                            ? 'bg-cyan/[0.12] border-cyan/45'
+                            : 'bg-white/[0.03] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
+                        }`}
+                      >
+                        <div className={`text-xs font-semibold ${active ? 'text-cyan' : ''}`}>{label}</div>
+                        <div className="text-[10px] text-[var(--text-muted)] mt-0.5">{desc}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[var(--border-subtle)]">
+                  <div className="space-y-1.5">
+                    <div className="text-[11px] text-[var(--text-muted)]">Response Length</div>
+                    <div className="flex p-1 rounded-xl bg-white/[0.04] border border-[var(--border-subtle)] gap-0.5">
+                      {(['brief', 'balanced', 'detailed'] as const).map((v) => {
+                        const active = (state.preferences.aiVerbosity ?? 'balanced') === v;
+                        return (
+                          <button
+                            key={v}
+                            type="button"
+                            onClick={() => updatePreferences({ aiVerbosity: v })}
+                            className={`flex-1 rounded-lg py-1.5 text-[11px] font-semibold capitalize transition-colors ${
+                              active ? 'bg-cyan/[0.15] text-cyan' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                            }`}
+                          >
+                            {v}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <div className="text-[11px] text-[var(--text-muted)]">Proactivity</div>
+                    <div className="flex p-1 rounded-xl bg-white/[0.04] border border-[var(--border-subtle)] gap-0.5">
+                      {(
+                        [
+                          ['on_demand', 'Manual'],
+                          ['gentle', 'Gentle'],
+                          ['active', 'Active'],
+                        ] as const
+                      ).map(([id, label]) => {
+                        const active = (state.preferences.aiProactivity ?? 'gentle') === id;
+                        return (
+                          <button
+                            key={id}
+                            type="button"
+                            onClick={() => updatePreferences({ aiProactivity: id })}
+                            className={`flex-1 rounded-lg py-1.5 text-[11px] font-semibold transition-colors ${
+                              active ? 'bg-cyan/[0.15] text-cyan' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pt-1 border-t border-[var(--border-subtle)]">
+                  <ToggleRow
+                    label="Explain Context Used"
+                    description="Show which logs/modules informed each AI reply."
+                    checked={state.preferences.aiExplainContext !== false}
+                    onChange={(v) => updatePreferences({ aiExplainContext: v })}
+                  />
+                  <ToggleRow
+                    label="Propose Memory Patterns"
+                    description="Save inferred observations as pending for your approval."
+                    checked={state.preferences.aiAutoSuggestPatterns !== false}
+                    onChange={(v) => updatePreferences({ aiAutoSuggestPatterns: v })}
+                  />
+                </div>
+              </section>
             </div>
           </div>
         )}
 
-        {state.preferences.security.mfaEnabled && (
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[var(--border-subtle)]">
-            <div className="text-xs text-[var(--text-secondary)]">
-              {state.preferences.security.recoveryCodes.length} recovery codes stored locally.
+        {/* ── TAB 4: VOICE (2 Women + 2 Men SVG Voice Selector) ── */}
+        {tab === 'voice' && (
+          <section className="lifeline-glass p-6 md:p-7 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="font-hero font-bold text-lg">
+                  Voice &amp; <span className="font-editorial text-[1.12em]">audio</span>
+                </h3>
+                <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                  Choose from 4 companion voices — 2 women and 2 men — tuned to your selected language.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => speakText(t.voiceSample, { force: true })}
+                className="lifeline-btn-primary py-1.5 px-3.5 text-xs"
+              >
+                <Volume2 className="w-3.5 h-3.5" /> Test Voice
+              </button>
             </div>
-            <button type="button" onClick={disableMfa} className="lifeline-btn-ghost text-xs">
-              Disable MFA
-            </button>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {VOICE_PROFILES.map((v) => {
+                const active = (state.voice.selectedVoice || 'aria') === v.id;
+                return (
+                  <div
+                    key={v.id}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => updateVoice({ selectedVoice: v.id })}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        updateVoice({ selectedVoice: v.id });
+                      }
+                    }}
+                    className={`flex items-center gap-3.5 p-3.5 rounded-2xl border cursor-pointer transition-all ${
+                      active
+                        ? 'bg-cyan/[0.12] border-cyan/50 shadow-[0_10px_28px_-14px_rgb(var(--accent-cyan)/0.55)]'
+                        : 'bg-white/[0.03] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
+                    }`}
+                  >
+                    <VoiceAvatarSvg id={v.id} className="h-14 w-14 shrink-0" />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className={`font-hero font-bold text-sm ${active ? 'text-cyan' : ''}`}>
+                          {v.name}
+                        </span>
+                        <span className="rounded-full px-2 py-0.5 text-[10px] font-medium border border-[var(--border-subtle)] bg-white/[0.05] text-[var(--text-secondary)]">
+                          {v.gender === 'female' ? 'Woman' : 'Man'}
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-[var(--text-muted)] mt-0.5">{v.style}</div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        updateVoice({ selectedVoice: v.id });
+                        speakText(t.voiceSample, { force: true, voiceId: v.id });
+                      }}
+                      aria-label={`Preview ${v.name}`}
+                      className="shrink-0 rounded-full px-3 py-1.5 text-[11px] font-semibold border border-cyan/35 bg-cyan/10 text-cyan hover:bg-cyan/20 transition-colors"
+                    >
+                      Play
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="pt-2 border-t border-[var(--border-subtle)]">
+              <ToggleRow
+                label="Voice Output"
+                description="Master switch for spoken AI replies. Defaults to OFF."
+                checked={state.voice.voiceOutputEnabled}
+                onChange={(v) => updateVoice({ voiceOutputEnabled: v })}
+              />
+              <ToggleRow
+                label="Automatically Speak AI Responses"
+                description="Read replies aloud only when Voice Output is ON."
+                checked={state.voice.autoSpeakResponses}
+                onChange={(v) => updateVoice({ autoSpeakResponses: v })}
+              />
+              <ToggleRow
+                label="Speak Notifications"
+                description="Optional spoken reminders when the app is open."
+                checked={state.voice.speakNotifications}
+                onChange={(v) => updateVoice({ speakNotifications: v })}
+              />
+              <ToggleRow
+                label="Retain Raw Audio Recordings"
+                description="Off by default. When disabled, audio is discarded after transcription."
+                checked={state.voice.retainRawAudio}
+                onChange={(v) => updateVoice({ retainRawAudio: v })}
+              />
+            </div>
+
+            <div className="pt-3 flex items-center gap-4 border-t border-[var(--border-subtle)]">
+              <span className="text-xs text-[var(--text-secondary)]">Speaking Speed</span>
+              <input
+                type="range"
+                min={0.7}
+                max={1.5}
+                step={0.05}
+                value={state.voice.speakingRate}
+                onChange={(e) => updateVoice({ speakingRate: Number(e.target.value) })}
+                className="flex-1"
+              />
+              <span className="font-mono text-xs tabular-nums">{state.voice.speakingRate.toFixed(2)}×</span>
+            </div>
+          </section>
+        )}
+
+        {/* ── TAB 5: PRIVACY, LOGIN INFO, DEVICES & MFA QR ── */}
+        {tab === 'security' && (
+          <div className="space-y-5">
+            {/* Login Info & Status */}
+            <section className="lifeline-glass p-6 md:p-7 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <ShieldCheck className="w-4 h-4 text-mint" />
+                  <h3 className="font-hero font-bold text-lg">
+                    Login <span className="font-editorial text-[1.12em]">information</span>
+                  </h3>
+                </div>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-mint/15 border border-mint/25 px-3 py-1 text-[10px] font-mono uppercase tracking-wider text-mint">
+                  <Check className="h-3 w-3" /> Verified account
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+                <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-[var(--border-subtle)] space-y-1">
+                  <div className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+                    <Mail className="h-3 w-3 text-cyan" /> Email
+                  </div>
+                  <div className="text-xs font-semibold truncate">{state.preferences.email}</div>
+                </div>
+                <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-[var(--border-subtle)] space-y-1">
+                  <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)]">Sign-in Method</div>
+                  <div className="text-xs font-semibold">
+                    Gmail OTP{state.preferences.security.mfaEnabled ? ' + TOTP MFA' : ''}
+                  </div>
+                </div>
+                <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-[var(--border-subtle)] space-y-1">
+                  <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)]">Last Sign-in</div>
+                  <div className="text-xs font-semibold truncate">{lastSignedInStr}</div>
+                </div>
+                <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-[var(--border-subtle)] space-y-1">
+                  <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)]">Bot Protection</div>
+                  <div className="text-xs font-semibold text-mint">Turnstile ready</div>
+                </div>
+              </div>
+            </section>
+
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+              {/* MFA with Scannable QR Code */}
+              <section className="lifeline-glass p-6 md:p-7 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <KeyRound className="w-4 h-4 text-cyan" />
+                    <h3 className="font-hero font-bold text-lg">
+                      Multi-factor <span className="font-editorial text-[1.12em]">auth</span>
+                    </h3>
+                  </div>
+                  <span
+                    className={`px-3 py-1 rounded-full text-[10px] font-mono uppercase tracking-wider ${
+                      state.preferences.security.mfaEnabled
+                        ? 'bg-mint/15 text-mint border border-mint/25'
+                        : 'bg-white/[0.05] text-[var(--text-muted)] border border-[var(--border-subtle)]'
+                    }`}
+                  >
+                    {state.preferences.security.mfaEnabled ? 'MFA Enabled' : 'MFA OFF (Default)'}
+                  </span>
+                </div>
+
+                <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                  Scan a real QR code with Google Authenticator, Authy, 1Password, or Apple Passwords to add a 6-digit login challenge.
+                </p>
+
+                {!state.preferences.security.mfaEnabled && !mfaDraftSecret && (
+                  <button type="button" onClick={startMfaSetup} className="lifeline-btn-primary text-xs">
+                    Set up MFA with QR Code
+                  </button>
+                )}
+
+                {mfaDraftSecret && (
+                  <div className="p-5 rounded-2xl bg-white/[0.03] border border-cyan/30 space-y-4">
+                    <div className="flex flex-col sm:flex-row items-center gap-4">
+                      <div className="shrink-0 rounded-2xl bg-white p-3 shadow-md">
+                        <QRCodeSVG value={totpUri} size={136} level="M" />
+                      </div>
+                      <div className="flex-1 min-w-0 space-y-2 text-center sm:text-left">
+                        <div className="text-xs font-semibold">1. Scan with your authenticator app</div>
+                        <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
+                          Or manually enter this setup key:
+                        </p>
+                        <div className="flex items-center gap-2">
+                          <code className="flex-1 font-mono text-[11px] tracking-wider text-cyan break-all bg-[var(--surface-highlight)] p-2 rounded-xl border border-[var(--border-subtle)]">
+                            {mfaDraftSecret}
+                          </code>
+                          <button
+                            type="button"
+                            onClick={() => copyText(mfaDraftSecret, 'Setup key')}
+                            aria-label="Copy setup key"
+                            className="p-2 rounded-xl border border-[var(--border-subtle)] hover:bg-cyan/[0.08] text-cyan shrink-0"
+                          >
+                            <Copy className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-semibold">2. Backup recovery codes</span>
+                        <button
+                          type="button"
+                          onClick={() => copyText(mfaDraftCodes.join('\n'), 'Recovery codes')}
+                          className="text-[11px] font-semibold text-cyan hover:underline inline-flex items-center gap-1"
+                        >
+                          <Copy className="h-3 w-3" /> Copy all
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 font-mono text-xs">
+                        {mfaDraftCodes.map((c) => (
+                          <span
+                            key={c}
+                            className="px-2.5 py-1.5 rounded-xl bg-[var(--surface-highlight)] border border-[var(--border-subtle)] text-center"
+                          >
+                            {c}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                      <input
+                        maxLength={6}
+                        value={mfaVerifyInput}
+                        onChange={(e) => setMfaVerifyInput(e.target.value.replace(/\D/g, ''))}
+                        placeholder="Enter 6-digit app code"
+                        className="lifeline-input flex-1 font-mono"
+                      />
+                      <button
+                        type="button"
+                        disabled={mfaVerifyInput.length !== 6}
+                        onClick={confirmMfaSetup}
+                        className="lifeline-btn-primary text-xs disabled:opacity-40"
+                      >
+                        Confirm
+                      </button>
+                      <button type="button" onClick={() => setMfaDraftSecret(null)} className="lifeline-btn-ghost text-xs">
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {state.preferences.security.mfaEnabled && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[var(--border-subtle)]">
+                    <div className="text-xs text-[var(--text-secondary)]">
+                      {state.preferences.security.recoveryCodes.length} backup recovery codes saved.
+                    </div>
+                    <button type="button" onClick={disableMfa} className="lifeline-btn-ghost text-xs">
+                      Disable MFA
+                    </button>
+                  </div>
+                )}
+              </section>
+
+              {/* Logged-In Devices & Sessions */}
+              <section className="lifeline-card p-6 md:p-7 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <Monitor className="w-4 h-4 text-cyan" />
+                    <h3 className="font-hero font-bold text-lg">
+                      Active <span className="font-editorial text-[1.12em]">devices</span>
+                    </h3>
+                  </div>
+                  {otherSessions.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOtherSessions([]);
+                        notify('Signed out of all other devices');
+                      }}
+                      className="text-xs font-semibold text-rose hover:underline"
+                    >
+                      Sign out others
+                    </button>
+                  )}
+                </div>
+
+                <div className="space-y-2.5">
+                  {/* Current live-detected device */}
+                  <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-cyan/[0.08] border border-cyan/30">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-cyan/15 text-cyan">
+                      {currentDevice.kind === 'mobile' ? (
+                        <Smartphone className="h-4 w-4" />
+                      ) : (
+                        <Laptop className="h-4 w-4" />
+                      )}
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-semibold truncate">{currentDevice.name}</span>
+                        <span className="rounded-full bg-mint/15 border border-mint/25 px-2 py-0.5 text-[10px] font-semibold text-mint shrink-0">
+                          This device
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-[var(--text-muted)]">Active now · {state.preferences.timezone}</div>
+                    </div>
+                  </div>
+
+                  {/* Other sessions */}
+                  {otherSessions.map((sess) => (
+                    <div
+                      key={sess.id}
+                      className="flex items-center gap-3 p-3.5 rounded-2xl bg-white/[0.03] border border-[var(--border-subtle)]"
+                    >
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.05] text-[var(--text-secondary)]">
+                        {sess.kind === 'mobile' ? (
+                          <Smartphone className="h-4 w-4" />
+                        ) : (
+                          <Laptop className="h-4 w-4" />
+                        )}
+                      </span>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-sm font-semibold truncate">{sess.name}</div>
+                        <div className="text-[11px] text-[var(--text-muted)]">
+                          {sess.lastActive} · {sess.location}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOtherSessions((prev) => prev.filter((x) => x.id !== sess.id));
+                          notify(`Signed out ${sess.name}`, 'info');
+                        }}
+                        className="rounded-full px-3 py-1 text-[11px] font-medium border border-[var(--border-subtle)] hover:border-rose/40 hover:text-rose transition-colors"
+                      >
+                        Revoke
+                      </button>
+                    </div>
+                  ))}
+                  {otherSessions.length === 0 && (
+                    <p className="text-xs text-[var(--text-muted)] text-center py-2">
+                      Only this device is currently signed in.
+                    </p>
+                  )}
+                </div>
+              </section>
+            </div>
+
+            {/* AI Context Permissions */}
+            <section className="lifeline-card p-6 md:p-7 space-y-2">
+              <div className="flex items-center gap-2.5 mb-1">
+                <Shield className="w-4 h-4 text-mint" />
+                <h3 className="font-hero font-bold text-lg">
+                  AI context <span className="font-editorial text-[1.12em]">permissions</span>
+                </h3>
+              </div>
+              <p className="text-xs text-[var(--text-muted)] pb-2">
+                Control exactly which modules the AI Companion is allowed to reference.
+              </p>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8">
+              {consentLabels.map((item) => (
+                <ToggleRow
+                  key={item.key}
+                  label={item.label}
+                  description={state.preferences.consents[item.key] ? 'Accessible to AI Companion' : 'Blocked from AI context'}
+                  checked={state.preferences.consents[item.key]}
+                  onChange={(v) => updateConsent(item.key, v)}
+                />
+              ))}
+              </div>
+            </section>
           </div>
         )}
-      </section>
-        </div>
-        <div className="min-w-0 space-y-5">
-      {/* AI Privacy & Context Permissions */}
-      <section className="lifeline-card p-6 md:p-7 space-y-2">
-        <div className="flex items-center gap-2.5 mb-1">
-          <Shield className="w-4 h-4 text-mint" />
-          <h3 className="font-hero font-bold text-lg">
-            AI context <span className="font-editorial text-[1.12em]">permissions</span>
-          </h3>
-        </div>
-        <p className="text-xs text-[var(--text-muted)] pb-2">
-          Control exactly which modules the AI Companion is allowed to reference.
-        </p>
-        {consentLabels.map((item) => (
-          <ToggleRow
-            key={item.key}
-            label={item.label}
-            description={state.preferences.consents[item.key] ? 'Accessible to AI Companion' : 'Blocked from AI context'}
-            checked={state.preferences.consents[item.key]}
-            onChange={(v) => updateConsent(item.key, v)}
-          />
-        ))}
-      </section>
 
-      {/* Data Management & Session */}
-      <section className="lifeline-card p-6 md:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h3 className="font-hero font-bold text-lg">Data Management &amp; Session</h3>
-          <p className="text-xs text-[var(--text-muted)] mt-0.5">
-            Restore seeded demo data or sign out back to the landing page.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2.5">
-          <button
-            onClick={() => setAppView('onboarding')}
-            className="lifeline-btn-ghost text-xs"
-          >
-            <Sparkles className="w-4 h-4 text-cyan" /> Replay Onboarding
-          </button>
-          <button
-            onClick={resetDemoData}
-            className="lifeline-btn-ghost text-xs"
-          >
-            <RotateCcw className="w-4 h-4" /> Reset Demo Data
-          </button>
-          <button
-            onClick={signOut}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold border border-rose/35 text-rose hover:bg-rose/10 transition-colors"
-          >
-            <LogOut className="w-4 h-4" /> Sign Out
-          </button>
-        </div>
-      </section>
-        </div>
-      </div>
+        {/* ── TAB 6: DATA & SESSION ── */}
+        {tab === 'data' && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <section className="lifeline-glass p-6 md:p-7 space-y-4">
+              <div className="flex items-center gap-2.5">
+                <Database className="w-4 h-4 text-cyan" />
+                <h3 className="font-hero font-bold text-lg">
+                  Backup &amp; <span className="font-editorial text-[1.12em]">restore</span>
+                </h3>
+              </div>
+              <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                Export all your activities, goals, journal entries, and preferences as JSON or restore from a previous backup.
+              </p>
+              <div className="flex flex-wrap gap-2.5">
+                <button type="button" onClick={handleExportJson} className="lifeline-btn-primary text-xs">
+                  <Download className="w-4 h-4" /> Export JSON
+                </button>
+                <button type="button" onClick={() => importInputRef.current?.click()} className="lifeline-btn-ghost text-xs">
+                  <Upload className="w-4 h-4 text-cyan" /> Import JSON
+                </button>
+                <input
+                  ref={importInputRef}
+                  type="file"
+                  accept="application/json,.json"
+                  onChange={handleImportJson}
+                  className="hidden"
+                />
+              </div>
+            </section>
+
+            <section className="lifeline-card p-6 md:p-7 space-y-4">
+              <h3 className="font-hero font-bold text-lg">
+                Session &amp; <span className="font-editorial text-[1.12em]">setup</span>
+              </h3>
+              <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                Replay the welcome setup experience, restore initial sample records, or sign out of your account.
+              </p>
+              <div className="flex flex-wrap gap-2.5">
+                <button type="button" onClick={() => setAppView('onboarding')} className="lifeline-btn-ghost text-xs">
+                  <Sparkles className="w-4 h-4 text-cyan" /> Replay Onboarding
+                </button>
+                <button type="button" onClick={resetDemoData} className="lifeline-btn-ghost text-xs">
+                  <RotateCcw className="w-4 h-4" /> Reset Sample Data
+                </button>
+                <button
+                  type="button"
+                  onClick={signOut}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold border border-rose/35 text-rose hover:bg-rose/10 transition-colors"
+                >
+                  <LogOut className="w-4 h-4" /> Sign Out
+                </button>
+              </div>
+            </section>
+          </div>
+        )}
+      </motion.div>
     </div>
   );
 }

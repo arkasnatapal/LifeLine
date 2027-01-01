@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useLifeline } from '@/store/LifelineContext';
 import { computeDailyPulse } from '@/lib/analytics';
+import { formatInTimezone, getHourInTimezone, getLocale, getTranslations } from '@/lib/i18n';
 import { CATEGORY_META, formatMinutes } from '@/lib/utils';
 import { LifePulseRing } from '@/components/LifePulseRing';
 import { PageHero } from '@/components/VibeHero';
@@ -24,22 +25,29 @@ export function OverviewPage() {
   } = useLifeline();
 
   const pulse = computeDailyPulse(state);
-  const hour = new Date().getHours();
+  const t = getTranslations(state.preferences.language);
+  const locale = getLocale(state.preferences.language);
+  const now = new Date();
+  const hour = getHourInTimezone(now, state.preferences.timezone);
   const greeting =
-    hour < 12 ? 'Good morning,' : hour < 17 ? 'Good afternoon,' : 'Good evening,';
-  const focusTasks = state.tasks.filter((t) => t.isDailyFocus).slice(0, 3);
+    hour < 12 ? t.goodMorning : hour < 17 ? t.goodAfternoon : t.goodEvening;
+  const focusTasks = state.tasks.filter((tItem) => tItem.isDailyFocus).slice(0, 3);
   return (
     <div className="space-y-6">
       <PageHero
-        eyebrow={new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}
+        eyebrow={formatInTimezone(now, state.preferences.timezone, locale, {
+          weekday: 'long',
+          month: 'long',
+          day: 'numeric',
+        })}
         lead={greeting}
         accent={`${state.preferences.displayName}.`}
-        description={`Current focus: ${state.preferences.primaryFocus}`}
+        description={`${t.currentFocus}: ${state.preferences.primaryFocus}`}
         right={
           <>
             <button onClick={() => setQuickCaptureOpen(true)} className="lifeline-btn-primary">
               <Plus className="w-4 h-4" />
-              <span>Log Something</span>
+              <span>{t.logSomething}</span>
             </button>
           </>
         }
