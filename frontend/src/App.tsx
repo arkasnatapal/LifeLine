@@ -6,6 +6,7 @@ import { CommandPalette } from '@/components/CommandPalette';
 import { QuickCaptureModal } from '@/components/QuickCaptureModal';
 import { AiOrb } from '@/components/AiOrb';
 import { ToastContainer } from '@/components/ToastContainer';
+import { DomTranslator } from '@/components/DomTranslator';
 import { LandingPage } from '@/pages/LandingPage';
 import { AuthPage } from '@/pages/AuthPage';
 import { OnboardingPage } from '@/pages/OnboardingPage';
@@ -139,6 +140,7 @@ function RouterView() {
 export function App() {
   return (
     <LifelineProvider>
+      <DomTranslator />
       <RouterView />
     </LifelineProvider>
   );

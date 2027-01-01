@@ -1,0 +1,12 @@
+/* Settings: one calm panel style that follows the chosen accent palette */
+.st .lifeline-glass, .st .lifeline-card { border-radius:1.25rem!important; padding:1.5rem!important; translate:none!important;
+  background:color-mix(in srgb,var(--text-primary) 3.5%,transparent)!important; border:1px solid var(--border-subtle)!important; box-shadow:none!important; }
+.st h3.font-hero { font-size:1.05rem!important; letter-spacing:-.01em; }
+.st h3 .font-editorial { font-family:inherit; font-style:normal; font-size:1em; }
+.st .font-mono.uppercase { font-family:inherit; text-transform:none; letter-spacing:0; }
+.st section label { font-weight:500; }
+.st .grid.xl\:grid-cols-2 { align-items:start; }
+.st-item { display:flex; align-items:center; gap:.75rem; flex-shrink:0; border-radius:.75rem; padding:.6rem .8rem; text-align:left; color:var(--text-secondary); transition:background .2s,color .2s; }
+.st-item:hover { background:color-mix(in srgb,var(--text-primary) 5%,transparent); color:var(--text-primary); }
+.st-item[aria-current="page"] { background:rgb(var(--accent-cyan) / .12); color:var(--text-primary); box-shadow:inset 2px 0 0 rgb(var(--accent-cyan)); }
+.st-item[aria-current="page"] svg { color:rgb(var(--accent-cyan)); }

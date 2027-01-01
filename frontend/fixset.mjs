@@ -1,43 +1,59 @@
-// Usage (from your project root): node fix-settings-layout-v3.mjs src/pages/SettingsPage.tsx
+// Usage: node organise-settings.mjs path/to/SettingsPage.tsx
 import { readFileSync, writeFileSync } from 'node:fs';
-
-const file = process.argv[2] ?? 'src/pages/SettingsPage.tsx';
+const file = process.argv[2];
 const original = readFileSync(file, 'utf8');
 let s = original.replace(/\r\n/g, '\n');
-const missing = [];
+if (s.includes('st-item')) { console.log('Already organised.'); process.exit(); }
+const need = (i, what) => { if (i < 0) { console.error('Could not find ' + what + '. Nothing was changed.'); process.exit(1); } return i; };
+const swap = (a, b) => { need(s.indexOf(a), a); s = s.replace(a, () => b); };
 
-function swap(find, put, times = 1) {
-  const found = s.split(find).length - 1;
-  if (found !== times) missing.push(`${find} (expected ${times}, found ${found})`);
-  s = s.split(find).join(put);
-}
+swap("import { PageHero } from '@/components/VibeHero';", "import { PageHero } from '@/components/VibeHero';\nimport '@/components/settings.css';");
+swap('"mx-auto w-full max-w-5xl space-y-6"', '"st w-full space-y-6"');
 
-// Centre the page
-swap('"w-full max-w-5xl space-y-6"', '"mx-auto w-full max-w-5xl space-y-6"');
+// 1. Side menu with a short description for each group
+swap('const TIMEZONES = [', `const TAB_HINTS: Record<SettingsTab, string> = {
+  general: 'Profile, region and basics',
+  personalization: 'Theme, layout and background',
+  targets: 'Daily goals and companion',
+  voice: 'Voices and speech',
+  security: 'Sign-in and devices',
+  data: 'Backup and account',
+};
 
-// Card pairs: equal heights, side by side only when there is room
-swap('"grid grid-cols-1 lg:grid-cols-2 gap-5 items-start"', '"grid grid-cols-1 xl:grid-cols-2 gap-5"', 4);
-swap('"grid grid-cols-1 md:grid-cols-2 gap-5 items-start"', '"grid grid-cols-1 md:grid-cols-2 gap-5"');
+const TIMEZONES = [`);
+swap("label: 'Targets & AI'", "label: 'Goals & AI'");
+const navStart = need(s.indexOf('      {/* Category Tabs */}'), 'the category tabs');
+const navEnd = need(s.indexOf('      <motion.div\n        key={tab}', navStart), 'the tab content');
+s = s.slice(0, navStart) + `      <div className="grid items-start gap-5 lg:grid-cols-[240px_minmax(0,1fr)]">
+      <nav aria-label="Settings categories" className="flex min-w-0 gap-1 overflow-x-auto pb-1 lg:sticky lg:top-20 lg:flex-col lg:overflow-visible">
+        {SETTINGS_TABS.map((item) => {
+          const Icon = item.icon;
+          return (
+            <button key={item.id} type="button" onClick={() => setTab(item.id)} aria-current={tab === item.id ? 'page' : undefined} className="st-item">
+              <Icon className="h-4 w-4 shrink-0" />
+              <span>
+                <span className="block whitespace-nowrap text-sm font-semibold">{t.settingsTabs[item.id] ?? item.label}</span>
+                <span className="hidden text-xs text-[var(--text-muted)] lg:block">{TAB_HINTS[item.id]}</span>
+              </span>
+            </button>
+          );
+        })}
+      </nav>
 
-// Uncrowd the rows
-swap('"grid grid-cols-2 lg:grid-cols-4 gap-2.5"', '"grid grid-cols-2 xl:grid-cols-4 gap-2.5"');
-swap('"grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"', '"grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3"', 2);
-swap('"grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5"', '"grid grid-cols-2 sm:grid-cols-4 gap-2.5"');
-swap('"grid grid-cols-3 gap-2.5"', '"grid grid-cols-1 sm:grid-cols-3 gap-2.5"');
+` + s.slice(navEnd);
+swap('        key={tab}\n', '        key={tab}\n        className="min-w-0"\n');
+const close = need(s.lastIndexOf('</motion.div>'), 'the end of the tab content') + '</motion.div>'.length;
+s = s.slice(0, close) + '\n      </div>' + s.slice(close);
 
-// Voice uses the same width as every other tab
-swap(' max-w-2xl space-y-2"', ' space-y-2"');
+// 2. AI permissions belong with the other AI settings
+const a = need(s.indexOf('            {/* AI Context Permissions */}'), 'AI permissions');
+const b = need(s.indexOf('</section>\n', a), 'the end of AI permissions') + '</section>\n'.length;
+const block = s.slice(a, b);
+s = s.slice(0, a) + s.slice(b);
+const voice = need(s.indexOf('{/* ── TAB 4'), 'the voice tab');
+const end = need(s.lastIndexOf('          </div>\n        )}', voice), 'the end of the goals tab');
+s = s.slice(0, end) + block + s.slice(end);
 
-// AI permissions in two columns
-swap('{consentLabels.map((item) => (', '<div className="grid grid-cols-1 md:grid-cols-2 gap-x-8">\n              {consentLabels.map((item) => (');
-const before = s;
-s = s.replace(/(updateConsent\(item\.key, v\)\}\s*\/>\s*\)\)\})/, '$1\n              </div>');
-if (s === before) missing.push('end of the permissions list');
-
-if (missing.length) {
-  console.error('Nothing was changed. These spots did not match:\n- ' + missing.join('\n- '));
-  process.exit(1);
-}
-writeFileSync(`${file}.bak3`, original);
+writeFileSync(file + '.bak', original);
 writeFileSync(file, original.includes('\r\n') ? s.replace(/\n/g, '\r\n') : s);
-console.log(`Updated ${file} (backup saved as ${file}.bak3)`);
+console.log('Done. Backup saved as ' + file + '.bak');

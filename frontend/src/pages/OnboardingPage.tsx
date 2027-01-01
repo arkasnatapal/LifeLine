@@ -235,8 +235,8 @@ export function OnboardingPage() {
           </motion.div>
         </div>
       )}
-      <header className="relative flex items-center justify-between px-5 py-4">
-        <span className="font-hero text-sm font-extrabold tracking-[0.16em]">LIFELINE</span>
+      <header className="relative flex items-center justify-center px-5 py-6">
+        <span className="font-hero text-lg font-extrabold tracking-[0.16em]">LIFELINE</span>
         {/* <button type="button" className="text-sm text-white/60" onClick={() => completeOnboarding({ onboardingCompleted: true })}>Skip</button> */}
       </header>
 

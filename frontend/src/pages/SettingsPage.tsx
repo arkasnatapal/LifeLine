@@ -47,17 +47,27 @@ import { getTranslations } from '@/lib/i18n';
 import { VOICE_PROFILES } from '@/lib/voices';
 import { VoiceAvatarSvg } from '@/components/VoiceAvatarSvg';
 import { PageHero } from '@/components/VibeHero';
+import '@/components/settings.css';
 
 type SettingsTab = 'general' | 'personalization' | 'targets' | 'voice' | 'security' | 'data';
 
 const SETTINGS_TABS: Array<{ id: SettingsTab; label: string; icon: typeof User }> = [
   { id: 'general', label: 'General', icon: User },
   { id: 'personalization', label: 'Personalization', icon: Palette },
-  { id: 'targets', label: 'Targets & AI', icon: Target },
+  { id: 'targets', label: 'Goals & AI', icon: Target },
   { id: 'voice', label: 'Voice', icon: Volume2 },
   { id: 'security', label: 'Privacy & Security', icon: Shield },
   { id: 'data', label: 'Data & Session', icon: Database },
 ];
+
+const TAB_HINTS: Record<SettingsTab, string> = {
+  general: 'Profile, region and basics',
+  personalization: 'Theme, layout and background',
+  targets: 'Daily goals and companion',
+  voice: 'Voices and speech',
+  security: 'Sign-in and devices',
+  data: 'Backup and account',
+};
 
 const TIMEZONES = [
   'Asia/Kolkata',
@@ -496,7 +506,7 @@ export function SettingsPage() {
     : 'Current session';
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6">
+    <div className="st w-full space-y-6">
       <PageHero
         eyebrow="Control · Your Secrets Stay Yours"
         lead="Preferences &"
@@ -504,31 +514,17 @@ export function SettingsPage() {
         description="You choose what gets tracked, remembered, spoken, and shared with your companion."
       />
 
-      {/* Category Tabs */}
-      <nav aria-label="Settings categories" className="flex items-center gap-1.5 overflow-x-auto pb-1">
+      <div className="grid items-start gap-5 lg:grid-cols-[240px_minmax(0,1fr)]">
+      <nav aria-label="Settings categories" className="flex min-w-0 gap-1 overflow-x-auto pb-1 lg:sticky lg:top-20 lg:flex-col lg:overflow-visible">
         {SETTINGS_TABS.map((item) => {
           const Icon = item.icon;
-          const active = tab === item.id;
           return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setTab(item.id)}
-              className={`relative shrink-0 inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold border transition-colors ${
-                active
-                  ? 'border-cyan/35 text-cyan'
-                  : 'border-[var(--border-subtle)] bg-white/[0.03] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]'
-              }`}
-            >
-              {active && (
-                <motion.span
-                  layoutId="settingsActiveTab"
-                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                  className="absolute inset-0 rounded-full bg-cyan/[0.12]"
-                />
-              )}
-              <Icon className="relative z-10 h-3.5 w-3.5" />
-              <span className="relative z-10">{t.settingsTabs[item.id] ?? item.label}</span>
+            <button key={item.id} type="button" onClick={() => setTab(item.id)} aria-current={tab === item.id ? 'page' : undefined} className="st-item">
+              <Icon className="h-4 w-4 shrink-0" />
+              <span>
+                <span className="block whitespace-nowrap text-sm font-semibold">{t.settingsTabs[item.id] ?? item.label}</span>
+                <span className="hidden text-xs text-[var(--text-muted)] lg:block">{TAB_HINTS[item.id]}</span>
+              </span>
             </button>
           );
         })}
@@ -536,6 +532,7 @@ export function SettingsPage() {
 
       <motion.div
         key={tab}
+        className="min-w-0"
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.16, ease: 'easeOut' }}
@@ -1420,6 +1417,29 @@ export function SettingsPage() {
                 </div>
               </section>
             </div>
+            {/* AI Context Permissions */}
+            <section className="lifeline-card p-6 md:p-7 space-y-2">
+              <div className="flex items-center gap-2.5 mb-1">
+                <Shield className="w-4 h-4 text-mint" />
+                <h3 className="font-hero font-bold text-lg">
+                  AI context <span className="font-editorial text-[1.12em]">permissions</span>
+                </h3>
+              </div>
+              <p className="text-xs text-[var(--text-muted)] pb-2">
+                Control exactly which modules the AI Companion is allowed to reference.
+              </p>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8">
+              {consentLabels.map((item) => (
+                <ToggleRow
+                  key={item.key}
+                  label={item.label}
+                  description={state.preferences.consents[item.key] ? 'Accessible to AI Companion' : 'Blocked from AI context'}
+                  checked={state.preferences.consents[item.key]}
+                  onChange={(v) => updateConsent(item.key, v)}
+                />
+              ))}
+              </div>
+            </section>
           </div>
         )}
 
@@ -1777,29 +1797,6 @@ export function SettingsPage() {
               </section>
             </div>
 
-            {/* AI Context Permissions */}
-            <section className="lifeline-card p-6 md:p-7 space-y-2">
-              <div className="flex items-center gap-2.5 mb-1">
-                <Shield className="w-4 h-4 text-mint" />
-                <h3 className="font-hero font-bold text-lg">
-                  AI context <span className="font-editorial text-[1.12em]">permissions</span>
-                </h3>
-              </div>
-              <p className="text-xs text-[var(--text-muted)] pb-2">
-                Control exactly which modules the AI Companion is allowed to reference.
-              </p>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8">
-              {consentLabels.map((item) => (
-                <ToggleRow
-                  key={item.key}
-                  label={item.label}
-                  description={state.preferences.consents[item.key] ? 'Accessible to AI Companion' : 'Blocked from AI context'}
-                  checked={state.preferences.consents[item.key]}
-                  onChange={(v) => updateConsent(item.key, v)}
-                />
-              ))}
-              </div>
-            </section>
           </div>
         )}
 
@@ -1859,6 +1856,7 @@ export function SettingsPage() {
           </div>
         )}
       </motion.div>
+      </div>
     </div>
   );
 }
