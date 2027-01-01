@@ -77,7 +77,7 @@ export function TurnstileWidget({ onVerify, onExpire }: TurnstileWidgetProps) {
   return (
     <div className="space-y-1.5">
       <div className="flex items-center gap-1.5 text-[11px] font-mono text-[var(--text-muted)]">
-        <ShieldCheck className="w-3.5 h-3.5 text-mint" />
+        <ShieldCheck className="w-3.5 h-3.5 text-cyan" />
         <span>Protected by Cloudflare Turnstile</span>
       </div>
       <div ref={containerRef} className="min-h-[65px] flex items-center" />

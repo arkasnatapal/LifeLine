@@ -27,6 +27,7 @@ import type { NavRoute } from '@/types/lifeline';
 import { useLifeline } from '@/store/LifelineContext';
 import { cn } from '@/lib/utils';
 import { PortalAtmosphere } from '@/components/LifelinePrimitives';
+import '@/components/lifeline-glass.css';
 
 export const NAV_ITEMS: Array<{
   id: NavRoute;
@@ -111,100 +112,65 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const groups: Array<'core' | 'life' | 'mind'> = ['core', 'life', 'mind'];
 
+  const renderItems = (items: typeof NAV_ITEMS, compact: boolean) =>
+    items.map((item) => {
+      const Icon = item.icon;
+      const active = activeRoute === item.id;
+      return (
+        <button
+          key={item.id}
+          onClick={() => handleNav(item.id)}
+          title={compact ? item.label : undefined}
+          aria-label={item.label}
+          aria-current={active ? 'page' : undefined}
+          className={cn(
+            'relative flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors',
+            compact && 'justify-center px-0',
+            active ? 'bg-cyan/10 font-semibold text-[var(--text-primary)]' : 'text-[var(--text-secondary)] hover:bg-white/[0.05] hover:text-[var(--text-primary)]',
+          )}
+        >
+          {active && <span aria-hidden="true" className="absolute left-0 top-2 bottom-2 w-0.5 rounded-full bg-cyan" />}
+          <Icon className={cn('h-[18px] w-[18px] shrink-0', active && 'text-cyan')} />
+          {!compact && <span className="truncate">{item.label}</span>}
+        </button>
+      );
+    });
+
   return (
-    <div className="relative min-h-screen flex bg-[var(--bg-main)] text-[var(--text-primary)]">
+    <div className="ll-ui relative min-h-screen flex bg-[var(--bg-main)] text-[var(--text-primary)]">
       <PortalAtmosphere />
 
       {/* Desktop Sidebar */}
-      <aside
-        className={cn(
-          'relative z-20 hidden lg:flex flex-col shrink-0 border-r border-[var(--border-subtle)] bg-[var(--bg-secondary)]/80 backdrop-blur-2xl transition-all duration-300 sticky top-0 h-screen',
-          collapsed ? 'w-[80px]' : 'w-[258px]'
-        )}
-      >
-        {/* Brand */}
-        <div className="h-[72px] px-4 flex items-center justify-between border-b border-[var(--border-subtle)]">
-          <button
-            onClick={() => handleNav('overview')}
-            className="flex items-center gap-3 overflow-hidden group"
-          >
-            <div className="relative h-9 w-9 shrink-0 rounded-full bg-gradient-to-br from-cyan/25 via-violet/20 to-transparent border border-cyan/40 flex items-center justify-center shadow-glow-cyan group-hover:scale-105 transition-transform">
-              <Sparkles className="w-4 h-4 text-cyan" />
-            </div>
-            {!collapsed && (
-              <div className="text-left leading-tight">
-                <div className="font-hero font-extrabold tracking-[0.18em] text-sm">LIFELINE</div>
-                <div className="text-[10px] font-mono text-[var(--text-muted)] uppercase tracking-wider">
-                  Life OS
-                </div>
-              </div>
-            )}
-          </button>
-          <button
-            onClick={() => setCollapsed((c) => !c)}
-            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="p-1.5 rounded-full text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/[0.06] transition-colors"
-          >
-            {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+      <aside className={cn('ll-bar hidden lg:flex flex-col shrink-0 sticky top-0 z-40 h-screen border-r border-[var(--border-subtle)] bg-[var(--bg-secondary)]/80 transition-[width] duration-200', collapsed ? 'w-[72px]' : 'w-[240px]')}>
+        <div className={cn('flex h-16 shrink-0 items-center border-b border-[var(--border-subtle)] px-4', collapsed ? 'justify-center px-0' : 'justify-between')}>
+          {!collapsed && (
+            <button onClick={() => handleNav('overview')} className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-300 to-sky-500"><Sparkles className="h-4 w-4 text-slate-950" /></span>
+              <span className="font-hero text-sm font-extrabold tracking-[0.14em]">LIFELINE</span>
+            </button>
+          )}
+          <button onClick={() => setCollapsed((c) => !c)} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} className="rounded-lg p-2 text-[var(--text-muted)] hover:bg-white/[0.05] hover:text-[var(--text-primary)]">
+            {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
           </button>
         </div>
 
-        {/* Navigation Links */}
-        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+        <nav aria-label="Main" className="flex-1 space-y-5 overflow-y-auto p-3">
           {groups.map((grp) => (
-            <div key={grp} className="space-y-1">
-              {!collapsed && (
-                <div className="px-3 pb-1 text-[10px] font-mono uppercase tracking-[0.18em] text-[var(--text-muted)]">
-                  {GROUP_LABELS[grp]}
-                </div>
-              )}
-              {NAV_ITEMS.filter((i) => i.group === grp).map((item) => {
-                const Icon = item.icon;
-                const active = activeRoute === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    onClick={() => handleNav(item.id)}
-                    title={collapsed ? item.label : undefined}
-                    className={cn(
-                      'w-full flex items-center gap-3 px-3.5 py-2.5 rounded-full text-sm transition-all relative',
-                      active
-                        ? 'text-[var(--text-primary)] font-semibold'
-                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/[0.04]'
-                    )}
-                  >
-                    {active && (
-                      <motion.span
-                        layoutId="sidebarActivePill"
-                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                        className="absolute inset-0 rounded-full bg-gradient-to-r from-cyan/15 via-violet/10 to-transparent border border-cyan/30 shadow-[0_0_24px_rgba(0,240,255,0.12)]"
-                      />
-                    )}
-                    <Icon className={cn('relative z-10 w-[18px] h-[18px] shrink-0', active && 'text-cyan')} />
-                    {!collapsed && <span className="relative z-10 truncate">{item.label}</span>}
-                  </button>
-                );
-              })}
+            <div key={grp} className="space-y-0.5">
+              {!collapsed && <div className="px-3 pb-1 text-xs font-medium text-[var(--text-muted)]">{GROUP_LABELS[grp]}</div>}
+              {renderItems(NAV_ITEMS.filter((item) => item.group === grp), collapsed)}
             </div>
           ))}
         </nav>
 
-        {/* Bottom User Profile */}
-        <div className="p-3 border-t border-[var(--border-subtle)]">
-          <button
-            onClick={() => handleNav('settings')}
-            className="w-full flex items-center gap-3 p-2 rounded-full hover:bg-white/[0.05] border border-transparent hover:border-[var(--border-subtle)] transition-all"
-          >
-            <div className="h-9 w-9 shrink-0 rounded-full bg-gradient-to-br from-cyan/35 to-violet/45 border border-white/25 flex items-center justify-center text-xs font-hero font-bold">
-              {state.preferences.displayName.slice(0, 1).toUpperCase()}
-            </div>
+        <div className="border-t border-[var(--border-subtle)] p-3">
+          <button onClick={() => handleNav('settings')} aria-label="Profile and settings" className={cn('flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-white/[0.05]', collapsed && 'justify-center')}>
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-cyan/40 bg-cyan/15 text-xs font-bold">{state.preferences.displayName.slice(0, 1).toUpperCase()}</span>
             {!collapsed && (
-              <div className="text-left overflow-hidden flex-1 pr-2">
-                <div className="text-sm font-semibold truncate">{state.preferences.displayName}</div>
-                <div className="text-[11px] font-mono text-[var(--text-muted)] truncate">
-                  {state.isDemoData ? 'Demo space' : state.preferences.email}
-                </div>
-              </div>
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-semibold">{state.preferences.displayName}</span>
+                <span className="block truncate text-xs text-[var(--text-muted)]">{state.isDemoData ? 'Demo space' : state.preferences.email}</span>
+              </span>
             )}
           </button>
         </div>
@@ -213,56 +179,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Mobile Drawer */}
       <AnimatePresence>
         {mobileMenuOpen && (
-          <div className="fixed inset-0 z-50 lg:hidden flex">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black/70 backdrop-blur-md"
-              onClick={() => setMobileMenuOpen(false)}
-            />
-            <motion.div
-              initial={{ x: '-100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '-100%' }}
-              transition={{ type: 'spring', stiffness: 360, damping: 34 }}
-              className="relative w-72 max-w-[84vw] bg-[var(--bg-secondary)]/95 backdrop-blur-2xl border-r border-[var(--border-subtle)] h-full flex flex-col p-4 z-10"
-            >
-              <div className="flex items-center justify-between mb-6 px-1">
-                <div className="flex items-center gap-2.5">
-                  <div className="h-8 w-8 rounded-full bg-gradient-to-br from-cyan/30 to-violet/30 border border-cyan/40 flex items-center justify-center">
-                    <Sparkles className="w-4 h-4 text-cyan" />
-                  </div>
-                  <span className="font-hero font-extrabold tracking-[0.16em] text-sm">LIFELINE</span>
-                </div>
-                <button
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="p-2 rounded-full hover:bg-white/[0.06]"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+          <div className="fixed inset-0 z-50 flex lg:hidden">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setMobileMenuOpen(false)} />
+            <motion.div initial={{ x: '-100%' }} animate={{ x: 0 }} exit={{ x: '-100%' }} transition={{ duration: 0.22, ease: 'easeOut' }} className="relative z-10 flex h-full w-72 max-w-[84vw] flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-secondary)] p-3">
+              <div className="mb-3 flex items-center justify-between px-3 py-1">
+                <span className="font-hero text-sm font-extrabold tracking-[0.14em]">LIFELINE</span>
+                <button onClick={() => setMobileMenuOpen(false)} aria-label="Close menu" className="rounded-lg p-2 hover:bg-white/[0.06]"><X className="h-4 w-4" /></button>
               </div>
-              <nav className="flex-1 overflow-y-auto space-y-1">
-                {NAV_ITEMS.map((item) => {
-                  const Icon = item.icon;
-                  const active = activeRoute === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      onClick={() => handleNav(item.id)}
-                      className={cn(
-                        'w-full flex items-center gap-3 px-3.5 py-2.5 rounded-full text-sm transition-colors',
-                        active
-                          ? 'bg-cyan/12 text-cyan font-semibold border border-cyan/25'
-                          : 'text-[var(--text-secondary)] hover:bg-white/[0.05]'
-                      )}
-                    >
-                      <Icon className="w-4 h-4" />
-                      <span>{item.label}</span>
-                    </button>
-                  );
-                })}
-              </nav>
+              <nav aria-label="Main" className="flex-1 space-y-0.5 overflow-y-auto">{renderItems(NAV_ITEMS, false)}</nav>
             </motion.div>
           </div>
         )}
@@ -271,7 +195,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Main Content Area */}
       <div className="relative z-10 flex-1 flex flex-col min-w-0">
         {/* Header Bar */}
-        <header className="h-16 px-4 md:px-7 border-b border-[var(--border-subtle)] bg-[var(--bg-main)]/80 backdrop-blur-xl sticky top-0 z-30 flex items-center justify-between gap-4">
+        <header className="ll-bar h-16 px-4 md:px-7 border-b border-[var(--border-subtle)] bg-[var(--bg-main)]/80 backdrop-blur-xl sticky top-0 z-30 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
               onClick={() => setMobileMenuOpen(true)}
@@ -291,9 +215,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   </span>
                 )}
               </div>
-              <p className="hidden sm:block text-xs text-[var(--text-muted)] truncate">
-                {meta.subtitle}
-              </p>
             </div>
           </div>
 
@@ -333,7 +254,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 6, scale: 0.96 }}
                     transition={{ duration: 0.16 }}
-                    className="absolute right-0 mt-2 w-80 lifeline-card p-4 shadow-panel z-50"
+                    className="absolute right-0 mt-2 w-[min(20rem,calc(100vw-2rem))] lifeline-card ll-modal p-4 shadow-panel z-50"
                   >
                     <div className="flex items-center justify-between mb-3">
                       <span className="text-[11px] font-mono uppercase tracking-[0.16em] text-cyan">
@@ -383,7 +304,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       {/* Mobile Bottom Dock */}
-      <nav className="lg:hidden fixed bottom-2 inset-x-3 z-40 h-16 rounded-full bg-[var(--bg-glass)] backdrop-blur-2xl border border-[var(--border-subtle)] shadow-[0_16px_40px_rgba(0,0,0,0.6)] flex items-center justify-around px-2">
+      <nav className="ll-bar lg:hidden fixed bottom-2 inset-x-3 z-40 h-16 rounded-full bg-[var(--bg-glass)] backdrop-blur-2xl border border-[var(--border-subtle)] shadow-[0_16px_40px_rgba(0,0,0,0.6)] flex items-center justify-around px-2">
         {(
           [
             { id: 'overview', label: 'Home', icon: LayoutDashboard },

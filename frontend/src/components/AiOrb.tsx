@@ -36,10 +36,9 @@ export function AiOrb() {
       <div className="relative h-14 w-14 flex items-center justify-center">
         <div
           ref={ringRef}
-          className="absolute inset-0 rounded-full bg-gradient-to-tr from-cyan/40 to-violet/40 blur-md opacity-35"
+          className="absolute inset-0 rounded-full bg-gradient-to-tr from-cyan/40 to-sky-500/40 blur-md opacity-35"
         />
-        <div className="animate-slow-orbit absolute inset-0.5 rounded-full border border-dashed border-cyan/40 pointer-events-none" />
-        <div className="relative h-11 w-11 rounded-full bg-[var(--bg-surface)]/95 border border-[var(--border-strong)] flex items-center justify-center shadow-glow-cyan group-hover:scale-110 transition-transform">
+        <div className="relative h-11 w-11 rounded-full ll-bar bg-gradient-to-br from-cyan/30 to-sky-500/10 border border-cyan/40 flex items-center justify-center shadow-glow-cyan group-hover:scale-110 transition-transform">
           <Sparkles className="w-4 h-4 text-cyan" />
         </div>
       </div>

@@ -10,8 +10,6 @@ export function LifePulseRing({ pulse }: { pulse: DailyPulseMetrics }) {
 
   return (
     <div className="relative flex items-center justify-center shrink-0" style={{ width: size, height: size }}>
-      {/* Subtle outer dashed orbital ring matching landing page wheel */}
-      <div className="animate-slow-orbit absolute inset-1 rounded-full border border-dashed border-[var(--border-subtle)] pointer-events-none" />
       <svg
         width={size}
         height={size}
@@ -19,9 +17,9 @@ export function LifePulseRing({ pulse }: { pulse: DailyPulseMetrics }) {
       >
         <defs>
           <linearGradient id="lifelinePulseGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#34D399" />
-            <stop offset="55%" stopColor="#00F0FF" />
-            <stop offset="100%" stopColor="#A855F7" />
+            <stop offset="0%" stopColor="#a5f3fc" />
+            <stop offset="55%" stopColor="#22d3ee" />
+            <stop offset="100%" stopColor="#0ea5e9" />
           </linearGradient>
         </defs>
         <circle
@@ -29,7 +27,7 @@ export function LifePulseRing({ pulse }: { pulse: DailyPulseMetrics }) {
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="rgba(255,255,255,0.08)"
+          stroke="color-mix(in srgb, var(--text-primary) 10%, transparent)"
           strokeWidth={stroke}
         />
         <motion.circle
@@ -54,7 +52,7 @@ export function LifePulseRing({ pulse }: { pulse: DailyPulseMetrics }) {
           {pulse.alignmentScore}
           <span className="text-base text-[var(--text-muted)] font-normal">%</span>
         </span>
-        <span className="text-[10px] font-mono text-mint mt-1.5 px-2 py-0.5 rounded-full bg-mint/10 border border-mint/20">
+        <span className="text-[10px] font-mono text-cyan mt-1.5 px-2 py-0.5 rounded-full bg-cyan/10 border border-cyan/20">
           {pulse.dataCompleteness}% logged
         </span>
       </div>

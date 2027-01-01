@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { BookOpen, Eye, EyeOff, Lock, Search, Trash2 } from 'lucide-react';
 import { useLifeline } from '@/store/LifelineContext';
 import { todayISO } from '@/lib/utils';
-import { EmptyState, PageHero } from '@/components/LifelinePrimitives';
+import { EmptyState } from '@/components/LifelinePrimitives';
+import { PageHero } from '@/components/VibeHero';
 
 export function JournalPage() {
   const { state, addJournalEntry, toggleJournalAiAccess, deleteJournalEntry } = useLifeline();

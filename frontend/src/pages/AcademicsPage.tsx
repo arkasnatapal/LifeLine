@@ -3,7 +3,7 @@ import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recha
 import { Plus } from 'lucide-react';
 import { useLifeline } from '@/store/LifelineContext';
 import { CHART_TOOLTIP_STYLE, todayISO } from '@/lib/utils';
-import { PageHero } from '@/components/LifelinePrimitives';
+import { PageHero } from '@/components/VibeHero';
 
 export function AcademicsPage() {
   const { state, addStudySession, cycleTopicStatus } = useLifeline();
@@ -51,9 +51,6 @@ export function AcademicsPage() {
               </h3>
               <p className="text-xs text-[var(--text-muted)]">This week by subject</p>
             </div>
-            <span className="px-3 py-1 rounded-full text-[10px] font-mono uppercase tracking-wider bg-cyan/10 text-cyan border border-cyan/25">
-              Weekly pace
-            </span>
           </div>
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">

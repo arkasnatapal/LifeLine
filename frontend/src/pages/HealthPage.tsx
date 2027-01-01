@@ -3,7 +3,7 @@ import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'rec
 import { Plus } from 'lucide-react';
 import { useLifeline } from '@/store/LifelineContext';
 import { CHART_TOOLTIP_STYLE, calcDurationMin, formatMinutes, todayISO } from '@/lib/utils';
-import { PageHero } from '@/components/LifelinePrimitives';
+import { PageHero } from '@/components/VibeHero';
 
 export function HealthPage() {
   const { state, addSleepLog, addCheckIn } = useLifeline();
@@ -46,11 +46,6 @@ export function HealthPage() {
         lead="Sleep, mood &"
         accent="energy."
         description="Self-reported patterns to help you adjust tomorrow around how you really feel — never medical advice."
-        right={
-          <span className="px-3.5 py-1.5 rounded-full text-[11px] font-mono bg-white/[0.04] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
-            Health Connect ready
-          </span>
-        }
       />
 
       <div className="lifeline-glass p-6">
@@ -61,29 +56,25 @@ export function HealthPage() {
             </h3>
             <p className="text-xs text-[var(--text-muted)]">Self-reported data only — not medical advice or diagnosis.</p>
           </div>
-          {/* Miniature heartbeat trace nod */}
-          <svg viewBox="0 0 120 24" className="w-28 h-6 opacity-75" fill="none" aria-hidden="true">
-            <path d="M0 12h24l6-4 6 4h10l5 8 7-17 7 20 5-11h18l5-4 5 4h22" stroke="#00F0FF" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
         </div>
         <div className="h-60">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={state.weeklyTrends}>
               <defs>
                 <linearGradient id="sleepGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#A855F7" stopOpacity={0.38} />
-                  <stop offset="95%" stopColor="#A855F7" stopOpacity={0} />
+                  <stop offset="5%" stopColor="#3B82F6" stopOpacity={0.38} />
+                  <stop offset="95%" stopColor="#3B82F6" stopOpacity={0} />
                 </linearGradient>
                 <linearGradient id="energyGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#34D399" stopOpacity={0.34} />
-                  <stop offset="95%" stopColor="#34D399" stopOpacity={0} />
+                  <stop offset="5%" stopColor="#5EEAD4" stopOpacity={0.34} />
+                  <stop offset="95%" stopColor="#5EEAD4" stopOpacity={0} />
                 </linearGradient>
               </defs>
               <XAxis dataKey="day" stroke="#94A3B8" fontSize={12} tickLine={false} axisLine={false} />
               <YAxis stroke="#94A3B8" fontSize={12} tickLine={false} axisLine={false} />
               <Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
-              <Area type="monotone" dataKey="sleepHours" name="Sleep (hrs)" stroke="#A855F7" fill="url(#sleepGrad)" strokeWidth={2.5} />
-              <Area type="monotone" dataKey="energy" name="Energy (/10)" stroke="#34D399" fill="url(#energyGrad)" strokeWidth={2.5} />
+              <Area type="monotone" dataKey="sleepHours" name="Sleep (hrs)" stroke="#3B82F6" fill="url(#sleepGrad)" strokeWidth={2.5} />
+              <Area type="monotone" dataKey="energy" name="Energy (/10)" stroke="#5EEAD4" fill="url(#energyGrad)" strokeWidth={2.5} />
             </AreaChart>
           </ResponsiveContainer>
         </div>
@@ -92,7 +83,7 @@ export function HealthPage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <form onSubmit={handleSleep} className="lifeline-card p-6 space-y-4">
           <div>
-            <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-violet">Rest</div>
+            <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-cyan">Rest</div>
             <h3 className="font-hero font-bold text-lg mt-0.5">Log Sleep</h3>
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -108,9 +99,9 @@ export function HealthPage() {
           <div>
             <div className="flex justify-between text-xs mb-1.5">
               <span className="text-[var(--text-secondary)]">Quality</span>
-              <span className="font-mono text-violet font-semibold">{quality}/5</span>
+              <span className="font-mono text-cyan font-semibold">{quality}/5</span>
             </div>
-            <input type="range" min={1} max={5} value={quality} onChange={(e) => setQuality(Number(e.target.value))} className="w-full accent-[#A855F7]" />
+            <input type="range" min={1} max={5} value={quality} onChange={(e) => setQuality(Number(e.target.value))} className="w-full accent-[#3B82F6]" />
           </div>
           <button type="submit" className="lifeline-btn-primary w-full">
             <Plus className="w-4 h-4" /> Save Sleep Log
@@ -142,7 +133,7 @@ export function HealthPage() {
               <span className="text-[var(--text-secondary)]">Energy</span>
               <span className="font-mono text-mint font-semibold">{energy}/10</span>
             </div>
-            <input type="range" min={1} max={10} value={energy} onChange={(e) => setEnergy(Number(e.target.value))} className="w-full accent-[#34D399]" />
+            <input type="range" min={1} max={10} value={energy} onChange={(e) => setEnergy(Number(e.target.value))} className="w-full accent-[#5EEAD4]" />
           </div>
           <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="What might be influencing this?" className="lifeline-input" />
           <button type="submit" className="lifeline-btn-primary w-full">

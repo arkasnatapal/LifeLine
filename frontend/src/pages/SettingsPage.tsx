@@ -3,7 +3,7 @@ import { KeyRound, LogOut, RotateCcw, Shield, Volume2 } from 'lucide-react';
 import { useLifeline } from '@/store/LifelineContext';
 import type { UserPreferences } from '@/types/lifeline';
 import { generateMfaSecret, generateRecoveryCodes } from '@/lib/authSecurity';
-import { PageHero } from '@/components/LifelinePrimitives';
+import { PageHero } from '@/components/VibeHero';
 
 function ToggleRow({
   label,
@@ -83,7 +83,7 @@ export function SettingsPage() {
   ];
 
   return (
-    <div className="max-w-4xl space-y-6">
+    <div className="w-full space-y-6">
       <PageHero
         eyebrow="Control · Your Secrets Stay Yours"
         lead="Preferences &"
@@ -91,6 +91,8 @@ export function SettingsPage() {
         description="You choose what gets tracked, remembered, spoken, and shared with your companion."
       />
 
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
+        <div className="min-w-0 space-y-5">
       {/* Profile & Appearance */}
       <section className="lifeline-glass p-6 md:p-7 space-y-4">
         <h3 className="font-hero font-bold text-lg">
@@ -188,33 +190,11 @@ export function SettingsPage() {
         </div>
       </section>
 
-      {/* AI Privacy & Context Permissions */}
-      <section className="lifeline-card p-6 md:p-7 space-y-2">
-        <div className="flex items-center gap-2.5 mb-1">
-          <Shield className="w-4 h-4 text-mint" />
-          <h3 className="font-hero font-bold text-lg">
-            AI context <span className="font-editorial text-[1.12em]">permissions</span>
-          </h3>
-        </div>
-        <p className="text-xs text-[var(--text-muted)] pb-2">
-          Control exactly which modules the AI Companion is allowed to reference.
-        </p>
-        {consentLabels.map((item) => (
-          <ToggleRow
-            key={item.key}
-            label={item.label}
-            description={state.preferences.consents[item.key] ? 'Accessible to AI Companion' : 'Blocked from AI context'}
-            checked={state.preferences.consents[item.key]}
-            onChange={(v) => updateConsent(item.key, v)}
-          />
-        ))}
-      </section>
-
       {/* Security & Optional MFA (Default OFF) */}
       <section className="lifeline-card p-6 md:p-7 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <KeyRound className="w-4 h-4 text-violet" />
+            <KeyRound className="w-4 h-4 text-cyan" />
             <h3 className="font-hero font-bold text-lg">
               Multi-factor <span className="font-editorial text-[1.12em]">auth</span>
             </h3>
@@ -288,6 +268,29 @@ export function SettingsPage() {
           </div>
         )}
       </section>
+        </div>
+        <div className="min-w-0 space-y-5">
+      {/* AI Privacy & Context Permissions */}
+      <section className="lifeline-card p-6 md:p-7 space-y-2">
+        <div className="flex items-center gap-2.5 mb-1">
+          <Shield className="w-4 h-4 text-mint" />
+          <h3 className="font-hero font-bold text-lg">
+            AI context <span className="font-editorial text-[1.12em]">permissions</span>
+          </h3>
+        </div>
+        <p className="text-xs text-[var(--text-muted)] pb-2">
+          Control exactly which modules the AI Companion is allowed to reference.
+        </p>
+        {consentLabels.map((item) => (
+          <ToggleRow
+            key={item.key}
+            label={item.label}
+            description={state.preferences.consents[item.key] ? 'Accessible to AI Companion' : 'Blocked from AI context'}
+            checked={state.preferences.consents[item.key]}
+            onChange={(v) => updateConsent(item.key, v)}
+          />
+        ))}
+      </section>
 
       {/* Data Management & Session */}
       <section className="lifeline-card p-6 md:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -312,6 +315,8 @@ export function SettingsPage() {
           </button>
         </div>
       </section>
+        </div>
+      </div>
     </div>
   );
 }

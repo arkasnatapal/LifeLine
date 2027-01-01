@@ -3,7 +3,8 @@ import { CalendarDays, Check, Pause, Play, Plus, Square, Trash2 } from 'lucide-r
 import { useLifeline } from '@/store/LifelineContext';
 import type { ActivityCategory } from '@/types/lifeline';
 import { CATEGORY_META, calcDurationMin, formatMinutes, todayISO } from '@/lib/utils';
-import { EmptyState, PageHero } from '@/components/LifelinePrimitives';
+import { EmptyState } from '@/components/LifelinePrimitives';
+import { PageHero } from '@/components/VibeHero';
 
 export function MyDayPage() {
   const { state, addActivity, updateActivityStatus, deleteActivity } = useLifeline();

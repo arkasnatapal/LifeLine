@@ -59,7 +59,7 @@ export function CommandPalette() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-start justify-center pt-[14vh] px-4 bg-black/70 backdrop-blur-md"
+          className="ll-ui fixed inset-0 z-50 flex items-start justify-center pt-[14vh] px-4 bg-black/70 backdrop-blur-md"
           onClick={() => setCommandOpen(false)}
         >
           <motion.div
@@ -68,7 +68,7 @@ export function CommandPalette() {
             exit={{ opacity: 0, scale: 0.96, y: -10 }}
             transition={{ duration: 0.18 }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg lifeline-glass shadow-panel overflow-hidden"
+            className="w-full max-w-lg lifeline-glass ll-modal shadow-panel overflow-hidden"
           >
             <div className="flex items-center gap-3 px-5 py-4 border-b border-[var(--border-subtle)]">
               <Search className="w-4 h-4 text-cyan" />

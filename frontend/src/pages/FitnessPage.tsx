@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Award, Plus } from 'lucide-react';
 import { useLifeline } from '@/store/LifelineContext';
 import { todayISO, uid } from '@/lib/utils';
-import { PageHero } from '@/components/LifelinePrimitives';
+import { PageHero } from '@/components/VibeHero';
 
 export function FitnessPage() {
   const { state, addWorkout } = useLifeline();

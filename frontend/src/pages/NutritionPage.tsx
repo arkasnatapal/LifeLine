@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Droplets, Plus } from 'lucide-react';
 import { useLifeline } from '@/store/LifelineContext';
 import { todayISO } from '@/lib/utils';
-import { PageHero } from '@/components/LifelinePrimitives';
+import { PageHero } from '@/components/VibeHero';
 
 export function NutritionPage() {
   const { state, addMeal, addWater } = useLifeline();

@@ -95,7 +95,7 @@ export function QuickCaptureModal() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-black/70 backdrop-blur-md"
+          className="ll-ui fixed inset-0 z-50 flex items-end sm:items-center justify-center p-3 bg-black/70 backdrop-blur-md"
           onClick={close}
         >
           <motion.div
@@ -104,7 +104,7 @@ export function QuickCaptureModal() {
             exit={{ opacity: 0, scale: 0.96, y: 12 }}
             transition={{ duration: 0.18 }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md lifeline-glass p-6 shadow-panel"
+            className="w-full max-w-md max-h-[90svh] overflow-y-auto lifeline-glass ll-modal p-6 shadow-panel"
           >
             <div className="flex items-center justify-between mb-5">
               <div>
@@ -117,6 +117,7 @@ export function QuickCaptureModal() {
               </div>
               <button
                 onClick={close}
+                aria-label="Close"
                 className="p-2 rounded-full border border-[var(--border-subtle)] hover:bg-white/[0.06]"
               >
                 <X className="w-4 h-4" />
@@ -139,7 +140,7 @@ export function QuickCaptureModal() {
                   onClick={() => setTab(id)}
                   className={`flex-1 px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
                     tab === id
-                      ? 'bg-[var(--cta-bg)] text-[var(--cta-fg)] shadow-sm'
+                      ? 'bg-gradient-to-r from-cyan-300 to-sky-400 text-slate-950 shadow-[0_6px_20px_-8px_#22d3ee]'
                       : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >

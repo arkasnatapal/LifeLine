@@ -47,7 +47,7 @@ export function AuthCinemaCanvas({ mode }: AuthCinemaCanvasProps) {
         animate={{
           x: isSignup ? '-18%' : '18%',
           y: isSignup ? '-12%' : '10%',
-          backgroundColor: isSignup ? 'rgba(168, 85, 247, 0.28)' : 'rgba(0, 240, 255, 0.22)',
+          backgroundColor: isSignup ? 'rgba(56, 189, 248, 0.28)' : 'rgba(0, 240, 255, 0.22)',
         }}
         transition={{ duration: 1.1, ease: EASE }}
         className="absolute top-1/4 left-1/2 -translate-x-1/2 h-[420px] w-[420px] rounded-full blur-[130px] pointer-events-none"
@@ -57,7 +57,7 @@ export function AuthCinemaCanvas({ mode }: AuthCinemaCanvasProps) {
         animate={{
           x: isSignup ? '20%' : '-20%',
           y: isSignup ? '14%' : '-10%',
-          backgroundColor: isSignup ? 'rgba(0, 240, 255, 0.18)' : 'rgba(124, 58, 237, 0.24)',
+          backgroundColor: isSignup ? 'rgba(0, 240, 255, 0.18)' : 'rgba(14, 165, 233, 0.24)',
         }}
         transition={{ duration: 1.1, ease: EASE }}
         className="absolute bottom-1/4 left-1/2 -translate-x-1/2 h-[380px] w-[380px] rounded-full blur-[140px] pointer-events-none"
@@ -84,7 +84,7 @@ export function AuthCinemaCanvas({ mode }: AuthCinemaCanvasProps) {
             transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
             className="space-y-5"
           >
-            <div className="h-px w-12 bg-gradient-to-r from-cyan to-violet opacity-80" />
+            <div className="h-px w-12 bg-gradient-to-r from-cyan-300 to-sky-500 opacity-80" />
             <h2 className="font-hero font-extrabold text-[clamp(2.25rem,3.8vw,3.5rem)] leading-[1.03] tracking-tight text-white">
               {isSignup ? (
                 <>

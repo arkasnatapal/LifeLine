@@ -1,0 +1,27 @@
+/* LIFELINE liquid glass. .ll = pages (added by PageHero), .ll-ui = shell and overlays. */
+.ll-ui { --c1:#22d3ee; --line:color-mix(in srgb,var(--text-primary,#fff) 11%,transparent); }
+.ll { --c1:#22d3ee; --c2:#38bdf8; --c3:#2dd4bf; --line:color-mix(in srgb,var(--text-primary,#fff) 11%,transparent); isolation:isolate; }
+.ll::before { content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+  background:radial-gradient(45rem 32rem at 90% -5%,#22d3ee1f,transparent 65%),radial-gradient(40rem 34rem at 0% 100%,#0ea5e918,transparent 65%); }
+:is(.ll,.ll-ui) .lifeline-card,:is(.ll,.ll-ui) .lifeline-glass { border:1px solid var(--line); border-radius:1.75rem;
+  background:linear-gradient(145deg,color-mix(in srgb,var(--text-primary,#fff) 7%,transparent),color-mix(in srgb,var(--text-primary,#fff) 2%,transparent));
+  -webkit-backdrop-filter:blur(24px) saturate(160%); backdrop-filter:blur(24px) saturate(160%);
+  box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 14%,transparent),0 20px 50px -32px #000a; transition:border-color .3s,box-shadow .3s; }
+:is(.ll,.ll-ui) .lifeline-card:hover,:is(.ll,.ll-ui) .lifeline-glass:hover { border-color:#22d3ee55; box-shadow:inset 0 1px 0 #ffffff24,0 24px 60px -30px #22d3ee66; }
+:is(.ll,.ll-ui) h3.font-hero { font-size:1.2rem; letter-spacing:-.02em; }
+:is(.ll,.ll-ui) .font-mono.uppercase { font-family:inherit; font-weight:600; letter-spacing:.14em; }
+:is(.ll,.ll-ui) .lifeline-btn-primary { background:linear-gradient(115deg,#67e8f9,#22d3ee 45%,#38bdf8); color:#04131a; border:0; border-radius:999px; box-shadow:inset 0 1px 0 #fff9,0 10px 28px -14px #22d3ee; transition:transform .2s,box-shadow .2s; }
+:is(.ll,.ll-ui) .lifeline-btn-primary:hover { transform:translateY(-1px); box-shadow:inset 0 1px 0 #fff9,0 14px 34px -12px #22d3ee; }
+:is(.ll,.ll-ui) .lifeline-btn-ghost { border-radius:999px; border:1px solid var(--line); -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); }
+:is(.ll,.ll-ui) .lifeline-input { border-radius:1rem; border:1px solid var(--line); background-color:color-mix(in srgb,var(--text-primary,#fff) 4%,transparent); transition:border-color .2s,box-shadow .2s; }
+:is(.ll,.ll-ui) .lifeline-input:focus { border-color:var(--c1); box-shadow:0 0 0 4px #22d3ee2b; outline:none; }
+:is(.ll,.ll-ui) :is(button,a,select,input,textarea):focus-visible { outline:2px solid var(--c1); outline-offset:2px; }
+.ll .ll-art path { stroke-dasharray:1; animation:ll-draw 1.8s ease both; }
+.ll .ll-float { animation:ll-float 7s ease-in-out infinite alternate; }
+@keyframes ll-draw { from { stroke-dashoffset:1; } }
+@keyframes ll-float { to { transform:translateY(-10px); } }
+.ll.ll-still *,.ll.ll-still::before { animation:none!important; transition:none!important; }
+@media (prefers-reduced-motion:reduce) { .ll * { animation:none!important; transition:none!important; } }
+:is(.ll,.ll-ui) .lifeline-card.ll-modal,:is(.ll,.ll-ui) .lifeline-glass.ll-modal { background-color:color-mix(in srgb,var(--bg-surface,#0b1220) 84%,transparent); box-shadow:inset 0 1px 0 #ffffff24,0 40px 90px -30px #000c,0 0 60px -30px #22d3ee88; }
+.ll-bar { -webkit-backdrop-filter:blur(28px) saturate(170%); backdrop-filter:blur(28px) saturate(170%); box-shadow:inset 0 1px 0 #ffffff14; }
+@media (prefers-reduced-motion:reduce) { .ll-ui * { animation:none!important; transition:none!important; } }

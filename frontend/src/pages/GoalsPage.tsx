@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { CheckCircle2, Plus } from 'lucide-react';
 import { useLifeline } from '@/store/LifelineContext';
 import type { Goal } from '@/types/lifeline';
-import { PageHero } from '@/components/LifelinePrimitives';
+import { PageHero } from '@/components/VibeHero';
 
 export function GoalsPage() {
   const { state, addGoal, toggleMilestone, toggleTaskComplete } = useLifeline();
@@ -75,7 +75,7 @@ export function GoalsPage() {
               </div>
               <div className="h-2 rounded-full bg-white/[0.07] overflow-hidden">
                 <div
-                  className="h-full bg-gradient-to-r from-cyan via-violet to-mint rounded-full transition-all duration-500"
+                  className="h-full bg-gradient-to-r from-cyan via-sky-400 to-mint rounded-full transition-all duration-500"
                   style={{ width: `${g.progressPct}%` }}
                 />
               </div>
