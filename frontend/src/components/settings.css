@@ -8,9 +8,9 @@
 .st .grid.xl\:grid-cols-2 { align-items:start; }
 .st-nav {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: .25rem;
-  padding: .3rem;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: .15rem;
+  padding: .25rem;
   border-radius: 1rem;
   background: color-mix(in srgb, var(--text-primary) 4%, transparent);
   border: 1px solid var(--border-subtle);
