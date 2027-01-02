@@ -81,3 +81,53 @@ export function hashOtp(code: string, salt: string): string {
 export function generateSecureOtp(): string {
   return String(crypto.randomInt(100000, 1000000));
 }
+
+const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+
+function decodeBase32(input: string): Buffer {
+  const clean = input.replace(/=+$/g, '').replace(/\s+/g, '').toUpperCase();
+  let bits = 0;
+  let value = 0;
+  const bytes: number[] = [];
+  for (const ch of clean) {
+    const idx = BASE32_ALPHABET.indexOf(ch);
+    if (idx === -1) continue;
+    value = (value << 5) | idx;
+    bits += 5;
+    if (bits >= 8) {
+      bytes.push((value >>> (bits - 8)) & 0xff);
+      bits -= 8;
+    }
+  }
+  return Buffer.from(bytes);
+}
+
+/**
+ * Verifies a 6-digit RFC 6238 TOTP code (HMAC-SHA1, 30s step, ±1 window for clock skew).
+ */
+export function verifyTotpCode(secretBase32: string, code: string, window = 1): boolean {
+  const cleaned = code.trim();
+  if (!/^\d{6}$/.test(cleaned) || !secretBase32) return false;
+  const key = decodeBase32(secretBase32);
+  if (key.length === 0) return false;
+
+  const counter = Math.floor(Date.now() / 30_000);
+  for (let offset = -window; offset <= window; offset++) {
+    const buf = Buffer.alloc(8);
+    let c = counter + offset;
+    for (let i = 7; i >= 0; i--) {
+      buf[i] = c & 0xff;
+      c = Math.floor(c / 256);
+    }
+    const hmac = crypto.createHmac('sha1', key).update(buf).digest();
+    const dynOffset = hmac[hmac.length - 1] & 0x0f;
+    const binCode =
+      ((hmac[dynOffset] & 0x7f) << 24) |
+      ((hmac[dynOffset + 1] & 0xff) << 16) |
+      ((hmac[dynOffset + 2] & 0xff) << 8) |
+      (hmac[dynOffset + 3] & 0xff);
+    const otp = String(binCode % 1_000_000).padStart(6, '0');
+    if (otp === cleaned) return true;
+  }
+  return false;
+}
