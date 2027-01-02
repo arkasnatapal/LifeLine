@@ -30,6 +30,7 @@ import { todayISO, uid } from '@/lib/utils';
 
 const STORAGE_KEY = 'lifeline_state_v1';
 const AUTH_KEY = 'lifeline_session_v1';
+const TOKEN_KEY = 'lifeline_jwt_v1';
 
 export type AppView = 'landing' | 'login' | 'signup' | 'onboarding' | 'app';
 
@@ -38,7 +39,11 @@ interface LifelineContextValue {
   appView: AppView;
   setAppView: (v: AppView) => void;
   isAuthenticated: boolean;
-  completeAuth: (email: string, displayName?: string, isNewSignup?: boolean) => void;
+  completeAuth: (
+    email: string,
+    displayName?: string,
+    opts?: { token?: string; onboardingCompleted?: boolean; preferences?: Partial<UserPreferences>; avatarUrl?: string | null }
+  ) => void;
   completeOnboarding: (patch: Partial<UserPreferences>) => void;
   signOut: () => void;
   enableMfa: (secret: string, recoveryCodes: string[]) => void;
@@ -139,7 +144,9 @@ export function LifelineProvider({ children }: { children: React.ReactNode }) {
   });
   const [appView, setAppView] = useState<AppView>(() => {
     try {
-      return localStorage.getItem(AUTH_KEY) === 'true' ? 'app' : 'landing';
+      const authed = localStorage.getItem(AUTH_KEY) === 'true';
+      if (!authed) return 'landing';
+      return state.preferences.onboardingCompleted ? 'app' : 'onboarding';
     } catch {
       return 'landing';
     }
@@ -689,60 +696,132 @@ export function LifelineProvider({ children }: { children: React.ReactNode }) {
   );
 
   const completeAuth = useCallback(
-    (email: string, displayName?: string, isNewSignup?: boolean) => {
+    (
+      email: string,
+      displayName?: string,
+      opts?: { token?: string; onboardingCompleted?: boolean; preferences?: Partial<UserPreferences>; avatarUrl?: string | null }
+    ) => {
+      const normalized = email.trim().toLowerCase();
       try {
         localStorage.setItem(AUTH_KEY, 'true');
+        if (opts?.token) localStorage.setItem(TOKEN_KEY, opts.token);
       } catch {
         // ignore storage restrictions
       }
+
+      const isDifferentUser = state.preferences.email.trim().toLowerCase() !== normalized;
+      if (isDifferentUser) {
+        try {
+          localStorage.removeItem('lifeline_local_brain_v1');
+        } catch {
+          // ignore
+        }
+      }
+
+      const base = isDifferentUser ? INITIAL_EMPTY_STATE : state;
+      const doneOnboarding = Boolean(opts?.onboardingCompleted);
+
       setIsAuthenticated(true);
       setActiveRoute('overview');
-      setState((prev) => ({
-        ...prev,
+      setState({
+        ...base,
+        isDemoData: false,
         preferences: {
-          ...prev.preferences,
-          email: email.trim().toLowerCase(),
-          displayName: displayName?.trim() || prev.preferences.displayName,
+          ...base.preferences,
+          ...(opts?.preferences ?? {}),
+          email: normalized,
+          displayName: displayName?.trim() || opts?.preferences?.displayName || base.preferences.displayName,
+          avatarUrl: opts?.avatarUrl ?? base.preferences.avatarUrl ?? null,
+          onboardingCompleted: doneOnboarding,
           security: {
-            ...prev.preferences.security,
+            ...base.preferences.security,
             lastSignedInAt: new Date().toISOString(),
           },
         },
-      }));
-      if (isNewSignup) {
+      });
+      if (!doneOnboarding) {
         setAppView('onboarding');
       } else {
         setAppView('app');
         notify('Welcome back to LIFELINE');
       }
     },
-    [notify]
+    [notify, state]
   );
 
   const completeOnboarding = useCallback(
     (patch: Partial<UserPreferences>) => {
+      const nextPrefs = {
+        ...state.preferences,
+        ...patch,
+        onboardingCompleted: true,
+      };
       setState((prev) => ({
         ...prev,
+        isDemoData: false,
         preferences: {
           ...prev.preferences,
           ...patch,
           onboardingCompleted: true,
         },
       }));
+      // Sync completed onboarding details into Neon Postgres
+      try {
+        const token = localStorage.getItem(TOKEN_KEY);
+        if (token) {
+          void fetch('/api/profile/sync', {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ preferences: nextPrefs }),
+          });
+        }
+      } catch {
+        // Non-fatal: still persisted locally
+      }
       setActiveRoute('overview');
       setAppView('app');
       notify('Your LIFELINE is ready');
     },
-    [notify]
+    [notify, state.preferences]
   );
+
+  // Automatically sync preference changes to Neon when signed in with a real JWT
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    let token: string | null = null;
+    try {
+      token = localStorage.getItem(TOKEN_KEY);
+    } catch {
+      return;
+    }
+    if (!token) return;
+    const t = window.setTimeout(() => {
+      void fetch('/api/profile/sync', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ preferences: state.preferences }),
+      }).catch(() => undefined);
+    }, 600);
+    return () => window.clearTimeout(t);
+  }, [isAuthenticated, state.preferences]);
 
   const signOut = useCallback(() => {
     try {
       localStorage.removeItem(AUTH_KEY);
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem('lifeline_local_brain_v1');
     } catch {
       // ignore
     }
     setIsAuthenticated(false);
+    setState(INITIAL_EMPTY_STATE);
     setAppView('landing');
     notify('Signed out safely', 'info');
   }, [notify]);
