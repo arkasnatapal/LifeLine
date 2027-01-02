@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { INITIAL_DEMO_STATE } from '@/data/seedData';
+import { INITIAL_DEMO_STATE, INITIAL_EMPTY_STATE } from '@/data/seedData';
+import { computeDailyPulse, buildLocalAiReply } from '@/lib/analytics';
 import { runBehaviouralEngine } from '@/lib/intelligence/behaviouralEngine';
 import { runTrendEngine } from '@/lib/intelligence/trendEngine';
 import { learnQuietHours, runPredictionEngine } from '@/lib/intelligence/predictionEngine';
@@ -125,5 +126,24 @@ describe('LIFELINE Local Intelligence Engine', () => {
     });
     expect(results.some((r) => r.memory.id === 'm2')).toBe(false);
     expect(results[0]?.memory.id).toBe('m1');
+  });
+
+  it('handles INITIAL_EMPTY_STATE cleanly across analytics and engines with zero crashes', () => {
+    expect(INITIAL_EMPTY_STATE.isDemoData).toBe(false);
+    expect(INITIAL_EMPTY_STATE.activities.length).toBe(0);
+    expect(INITIAL_EMPTY_STATE.subjects.length).toBe(0);
+
+    const pulse = computeDailyPulse(INITIAL_EMPTY_STATE);
+    expect(pulse.alignmentScore).toBe(0);
+    expect(pulse.dataCompleteness).toBe(0);
+
+    const reply = buildLocalAiReply('How was my week?', INITIAL_EMPTY_STATE);
+    expect(reply.reply.length).toBeGreaterThan(0);
+
+    const profile = runBehaviouralEngine(INITIAL_EMPTY_STATE);
+    expect(profile.habitDrift).toBe('insufficient_data');
+
+    const anomalies = runAnomalyEngine(INITIAL_EMPTY_STATE);
+    expect(anomalies.length).toBe(0);
   });
 });
