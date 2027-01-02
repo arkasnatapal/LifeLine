@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
-import type {
+import {
+  AcademicSubject,
   Activity,
   AiMemory,
   AiMessage,
@@ -19,8 +20,10 @@ import type {
   VoicePreferences,
   Workout,
 } from '@/types/lifeline';
-import { INITIAL_DEMO_STATE } from '@/data/seedData';
+import { INITIAL_EMPTY_STATE } from '@/data/seedData';
 import { buildLocalAiReply } from '@/lib/analytics';
+import { generateWebLlmReply, getWebLlmState } from '@/lib/intelligence/webllm';
+import { buildFullAppContext, learnKeywordsFromMessage } from '@/lib/intelligence/contextBuilder';
 import { getLocale } from '@/lib/i18n';
 import { getVoiceProfile, pickSpeechVoice } from '@/lib/voices';
 import { todayISO, uid } from '@/lib/utils';
@@ -53,6 +56,7 @@ interface LifelineContextValue {
   updateActivityStatus: (id: string, status: Activity['status']) => void;
   deleteActivity: (id: string) => void;
   // Academics
+  addSubject: (s: Omit<AcademicSubject, 'id' | 'loggedHoursThisWeek' | 'topics'>) => void;
   addStudySession: (s: Omit<StudySession, 'id'>) => void;
   cycleTopicStatus: (subjectId: string, topicId: string) => void;
   // Fitness
@@ -98,25 +102,30 @@ function loadInitialState(): LifelineState {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as LifelineState;
-      if (parsed && parsed.preferences && Array.isArray(parsed.activities)) {
+      if (parsed && parsed.preferences && Array.isArray(parsed.activities) && !parsed.isDemoData) {
         return {
+          ...INITIAL_EMPTY_STATE,
           ...parsed,
           preferences: {
+            ...INITIAL_EMPTY_STATE.preferences,
             ...parsed.preferences,
-            security: parsed.preferences.security ?? {
-              mfaEnabled: false,
-              mfaSecret: null,
-              recoveryCodes: [],
-              lastSignedInAt: null,
+            security: parsed.preferences.security ?? INITIAL_EMPTY_STATE.preferences.security,
+            consents: {
+              ...INITIAL_EMPTY_STATE.preferences.consents,
+              ...(parsed.preferences.consents ?? {}),
             },
+          },
+          voice: {
+            ...INITIAL_EMPTY_STATE.voice,
+            ...(parsed.voice ?? {}),
           },
         };
       }
     }
   } catch {
-    // Fallback cleanly to demo state
+    // Fallback cleanly to empty live state
   }
-  return INITIAL_DEMO_STATE;
+  return INITIAL_EMPTY_STATE;
 }
 
 export function LifelineProvider({ children }: { children: React.ReactNode }) {
@@ -312,6 +321,20 @@ export function LifelineProvider({ children }: { children: React.ReactNode }) {
   );
 
   // Academics
+  const addSubject = useCallback(
+    (s: Omit<AcademicSubject, 'id' | 'loggedHoursThisWeek' | 'topics'>) => {
+      setState((prev) => ({
+        ...prev,
+        subjects: [
+          ...prev.subjects,
+          { ...s, id: uid('sub'), loggedHoursThisWeek: 0, topics: [] },
+        ],
+      }));
+      notify(`Added subject: ${s.name}`);
+    },
+    [notify]
+  );
+
   const addStudySession = useCallback(
     (s: Omit<StudySession, 'id'>) => {
       setState((prev) => ({
@@ -495,11 +518,14 @@ export function LifelineProvider({ children }: { children: React.ReactNode }) {
     }));
   }, []);
 
-  // AI Companion
+  // AI Companion (supports local_brain, lazy WebLLM, and optional self-hosted Ollama)
   const sendAiMessage = useCallback(
     (content: string) => {
       const trimmed = content.trim();
       if (!trimmed) return;
+      // Extract & learn recurring conversation keywords for personal intelligence
+      void learnKeywordsFromMessage(trimmed);
+      const fullContext = buildFullAppContext(state);
       const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       const userMsg: AiMessage = {
         id: uid('msg'),
@@ -507,17 +533,72 @@ export function LifelineProvider({ children }: { children: React.ReactNode }) {
         content: trimmed,
         timestamp: nowTime,
       };
-      const { reply, contextUsed } = buildLocalAiReply(trimmed, state);
+      const { reply: localReply, contextUsed } = buildLocalAiReply(trimmed, state);
+      const aiMsgId = uid('msg');
+      const engine = state.preferences.aiEngine ?? 'local_brain';
+      const useWebLlm = engine === 'webllm' && getWebLlmState().status === 'ready';
+      const useOllama = engine === 'ollama';
+
+      const initialContent = useWebLlm || useOllama ? '__TYPING__' : localReply;
+
       const aiMsg: AiMessage = {
-        id: uid('msg'),
+        id: aiMsgId,
         role: 'assistant',
-        content: reply,
+        content: initialContent,
         timestamp: nowTime,
-        contextUsed,
+        contextUsed: useWebLlm ? [...contextUsed, 'webllm'] : useOllama ? [...contextUsed, 'ollama'] : contextUsed,
       };
       setState((prev) => ({ ...prev, messages: [...prev.messages, userMsg, aiMsg] }));
-      if (state.voice.voiceOutputEnabled && state.voice.autoSpeakResponses) {
-        speakText(reply);
+
+      if (!useWebLlm && !useOllama) {
+        if (state.voice.voiceOutputEnabled && state.voice.autoSpeakResponses) {
+          speakText(localReply);
+        }
+        return;
+      }
+
+      const replaceReply = (finalText: string) => {
+        setState((prev) => ({
+          ...prev,
+          messages: prev.messages.map((m) => (m.id === aiMsgId ? { ...m, content: finalText } : m)),
+        }));
+        if (state.voice.voiceOutputEnabled && state.voice.autoSpeakResponses) {
+          speakText(finalText);
+        }
+      };
+
+      if (useWebLlm) {
+        void generateWebLlmReply(trimmed, fullContext, {
+          tone: state.preferences.aiTone,
+          verbosity: state.preferences.aiVerbosity,
+        }).then((llmReply) => {
+          replaceReply(llmReply || localReply);
+        });
+        return;
+      }
+
+      if (useOllama) {
+        void fetch('/api/ai/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: trimmed,
+            contextSummary: fullContext,
+            tone: state.preferences.aiTone,
+            verbosity: state.preferences.aiVerbosity ?? 'balanced',
+            ollamaUrl: state.preferences.ollamaUrl || undefined,
+            allowedScopes: contextUsed,
+          }),
+          signal: AbortSignal.timeout(32000),
+        })
+          .then(async (res) => {
+            if (!res.ok) throw new Error('Backend unavailable');
+            const data = (await res.json()) as { reply?: string | null };
+            replaceReply(data.reply?.trim() || localReply);
+          })
+          .catch(() => {
+            replaceReply(localReply);
+          });
       }
     },
     [state, speakText]
@@ -579,8 +660,8 @@ export function LifelineProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const resetDemoData = useCallback(() => {
-    setState(INITIAL_DEMO_STATE);
-    notify('Demo data restored', 'info');
+    setState(INITIAL_EMPTY_STATE);
+    notify('All data cleared', 'info');
   }, [notify]);
 
   const importFullState = useCallback(
@@ -590,14 +671,15 @@ export function LifelineProvider({ children }: { children: React.ReactNode }) {
         return;
       }
       setState({
-        ...INITIAL_DEMO_STATE,
+        ...INITIAL_EMPTY_STATE,
         ...data,
+        isDemoData: false,
         preferences: {
-          ...INITIAL_DEMO_STATE.preferences,
+          ...INITIAL_EMPTY_STATE.preferences,
           ...data.preferences,
         },
         voice: {
-          ...INITIAL_DEMO_STATE.voice,
+          ...INITIAL_EMPTY_STATE.voice,
           ...(data.voice ?? {}),
         },
       });
@@ -723,6 +805,7 @@ export function LifelineProvider({ children }: { children: React.ReactNode }) {
         addActivity,
         updateActivityStatus,
         deleteActivity,
+        addSubject,
         addStudySession,
         cycleTopicStatus,
         addWorkout,
