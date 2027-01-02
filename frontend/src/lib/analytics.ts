@@ -94,15 +94,15 @@ export function buildLocalAiReply(userInput: string, state: LifelineState): { re
 
   const forecastLine =
     brain.predictedEnergy !== null && brain.predictedMood !== null
-      ? `My on-device model (trained on ${brain.samplesUsed} days, epoch #${brain.epochsTrained}) estimates your energy at ~${brain.predictedEnergy}/10 and mood at ~${brain.predictedMood}/10 based on recent sleep, study, workout, and gaming habits.`
+      ? `Based on your recent sleep, study, workout, and downtime, your energy looks like around ${brain.predictedEnergy}/10 and mood around ${brain.predictedMood}/10.`
       : '';
 
   if (lower.includes('gam') || lower.includes('wast') || lower.includes('distract')) {
     const corr = brain.correlations.find((c) => c.key === 'gaming_study');
-    const corrNote = corr ? ` In your logs, ${corr.label} has correlation r = ${corr.r > 0 ? '+' : ''}${corr.r}.` : '';
-    const peakNote = brain.peakFocusWindow ? ` Your strongest focus window looks like ${brain.peakFocusWindow}.` : '';
+    const corrNote = corr && Math.abs(corr.r) >= 0.25 ? ` ${corr.summary}` : '';
+    const peakNote = brain.peakFocusWindow ? ` You usually do your best focus around ${brain.peakFocusWindow}.` : '';
     return {
-      reply: `That's completely okay. Let's look at what happened rather than judging the day.${corrNote}${peakNote} Would you like to keep just one low-friction 30-minute block and move the rest to tomorrow?`,
+      reply: `That's completely okay. Let's look at what happened rather than judging the day.${corrNote}${peakNote} Would you like to keep just one easy 30-minute block and move the rest to tomorrow?`,
       contextUsed,
     };
   }
@@ -111,8 +111,12 @@ export function buildLocalAiReply(userInput: string, state: LifelineState): { re
     const sleepNote = pulse.sleepMinutes
       ? `You logged ${(pulse.sleepMinutes / 60).toFixed(1)} hours of sleep.`
       : 'There is no sleep entry logged yet today.';
+    const tiredNote =
+      brain.burnoutRisk >= 45
+        ? ' Your recent week looks a bit draining, so going lighter makes sense.'
+        : '';
     return {
-      reply: `Some days are heavier than others, and you don't need to fix everything at once. ${sleepNote} Your current fatigue/burnout risk signal is ${brain.burnoutRisk}%. ${forecastLine} What's one tiny 15-minute step — or a glass of water and a short walk — that would feel lighter right now?`,
+      reply: `Some days are heavier than others, and you don't need to fix everything at once. ${sleepNote}${tiredNote} ${forecastLine} What's one tiny 15-minute step — or a glass of water and a short walk — that would feel lighter right now?`,
       contextUsed,
     };
   }
@@ -124,13 +128,18 @@ export function buildLocalAiReply(userInput: string, state: LifelineState): { re
         ? (validSleepDays.reduce((a, b) => a + (b.sleepHours ?? 0), 0) / validSleepDays.length).toFixed(1)
         : '—';
     const totalStudy = state.weeklyTrends.reduce((a, b) => a + (b.studyHours ?? 0), 0).toFixed(1);
+    const missingNutrition = state.weeklyTrends.filter((d) => d.calories === null).length;
+    const missingNote =
+      missingNutrition > 0
+        ? ` Note: ${missingNutrition} day(s) of nutrition data are missing, excluded rather than treated as zero.`
+        : '';
     const topCorr = brain.correlations[0];
-    const corrNote = topCorr ? ` Strongest learned pattern: ${topCorr.label} (r = ${topCorr.r > 0 ? '+' : ''}${topCorr.r}) — ${topCorr.summary}` : '';
+    const corrNote = topCorr && Math.abs(topCorr.r) >= 0.25 ? ` Pattern we noticed: ${topCorr.summary}` : '';
     const subjectNote = brain.weakestSubject
-      ? ` ${brain.weakestSubject.name} is at ${brain.weakestSubject.pct}% of its weekly target.`
+      ? ` ${brain.weakestSubject.name} is at ${brain.weakestSubject.pct}% of its weekly goal.`
       : '';
     return {
-      reply: `Based purely on your local logs (no cloud AI): ${totalStudy}h study across the week, ${avgSleep}h avg sleep (${validSleepDays.length} recorded nights), burnout risk ${brain.burnoutRisk}%.${corrNote}${subjectNote} ${forecastLine}`,
+      reply: `Here's your week from your own logs: ${totalStudy}h of study and ${avgSleep}h average sleep across ${validSleepDays.length} recorded nights.${missingNote}${corrNote}${subjectNote} ${forecastLine}`,
       contextUsed,
     };
   }

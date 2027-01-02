@@ -5,6 +5,7 @@ import {
   BarChart3,
   Bell,
   BookOpen,
+  Brain,
   CalendarClock,
   ChevronLeft,
   ChevronRight,
@@ -47,6 +48,7 @@ export const NAV_ITEMS: Array<{
   { id: 'relationships', label: 'Relationships', icon: Users, group: 'mind' },
   { id: 'goals', label: 'Goals', icon: Target, group: 'mind' },
   { id: 'analytics', label: 'Analytics', icon: BarChart3, group: 'mind' },
+  { id: 'intelligence', label: 'Intelligence', icon: Brain, group: 'mind' },
   { id: 'companion', label: 'AI Companion', icon: MessageSquareText, group: 'mind' },
   { id: 'settings', label: 'Settings', icon: Settings, group: 'mind' },
 ];
@@ -69,6 +71,7 @@ const ROUTE_TITLES: Record<NavRoute, { title: string; subtitle: string }> = {
   relationships: { title: 'Relationships', subtitle: 'Important people, moments, and private notes' },
   goals: { title: 'Goals & Planning', subtitle: 'Long-term direction translated into manageable steps' },
   analytics: { title: 'Life Analytics', subtitle: 'Deterministic cross-domain trends with honest gaps' },
+  intelligence: { title: 'Intelligence Engine', subtitle: 'On-device learning, IndexedDB memory & capability status' },
   companion: { title: 'LIFELINE AI', subtitle: 'Contextual companion with transparent memory' },
   settings: { title: 'Settings', subtitle: 'Personalization, voice preferences, privacy & data' },
 };

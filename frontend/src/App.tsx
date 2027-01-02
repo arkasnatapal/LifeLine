@@ -22,6 +22,7 @@ import { JournalPage } from '@/pages/JournalPage';
 import { RelationshipsPage } from '@/pages/RelationshipsPage';
 import { GoalsPage } from '@/pages/GoalsPage';
 import { AnalyticsPage } from '@/pages/AnalyticsPage';
+import { IntelligencePage } from '@/pages/IntelligencePage';
 import { CompanionPage } from '@/pages/CompanionPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 
@@ -37,6 +38,7 @@ const PAGE_TITLES: Record<string, string> = {
   relationships: 'Relationships',
   goals: 'Goals & Planning',
   analytics: 'Life Analytics',
+  intelligence: 'Intelligence Engine',
   companion: 'AI Companion',
   settings: 'Settings',
 };
@@ -111,6 +113,8 @@ function RouterView() {
         return <GoalsPage />;
       case 'analytics':
         return <AnalyticsPage />;
+      case 'intelligence':
+        return <IntelligencePage />;
       case 'companion':
         return <CompanionPage />;
       case 'settings':

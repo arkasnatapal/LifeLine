@@ -3,6 +3,8 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowUpRight, ThumbsDown, ThumbsUp, Volume2, X } from 'lucide-react';
 import { useLifeline } from '@/store/LifelineContext';
 import { recordInsightFeedback, runLocalBrain } from '@/lib/localBrain';
+import { intelligenceIdb, recordFeedbackEvent } from '@/lib/intelligence';
+import { learnQuietHours } from '@/lib/intelligence/predictionEngine';
 import { getHourInTimezone, getTranslations } from '@/lib/i18n';
 import { getSafeOrbPosition } from '@/components/AiOrb';
 import '@/components/lifeline-glass.css';
@@ -79,7 +81,12 @@ export function BrainPulsePopup() {
   const [rev, setRev] = useState(0);
   const [open, setOpen] = useState(false);
   const [feedbackSent, setFeedbackSent] = useState<'helpful' | 'dismissed' | null>(null);
+  const [quietHours, setQuietHours] = useState<number[]>([]);
   const lastShownSigRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    intelligenceIdb.getAllFeedback().then((rows) => setQuietHours(learnQuietHours(rows))).catch(() => undefined);
+  }, [rev]);
 
   const brain = useMemo(() => runLocalBrain(state), [state, rev]);
   const insight = brain.topInsight;
@@ -90,6 +97,7 @@ export function BrainPulsePopup() {
       return;
     }
     if (proactivity === 'on_demand') return;
+    if (quietHours.includes(new Date().getHours())) return;
 
     const sig = brain.updateSignature;
     let storedSig: string | null = null;
@@ -118,7 +126,7 @@ export function BrainPulsePopup() {
     }, isInitialOpen ? 1100 : 450);
 
     return () => window.clearTimeout(timer);
-  }, [appView, brain.updateSignature, proactivity]);
+  }, [appView, brain.updateSignature, proactivity, quietHours]);
 
   useEffect(() => {
     const onShow = () => {
@@ -138,6 +146,7 @@ export function BrainPulsePopup() {
   const handleFeedback = (verdict: 'helpful' | 'dismissed') => {
     stopSpeaking();
     recordInsightFeedback(insight.id, insight.category, verdict);
+    void recordFeedbackEvent(insight.id, insight.category, verdict);
     setFeedbackSent(verdict);
     setRev((r) => r + 1);
     window.setTimeout(() => setOpen(false), 900);

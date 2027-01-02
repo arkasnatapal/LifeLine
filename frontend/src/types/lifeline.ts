@@ -10,6 +10,7 @@ export type NavRoute =
   | 'relationships'
   | 'goals'
   | 'analytics'
+  | 'intelligence'
   | 'companion'
   | 'settings';
 
