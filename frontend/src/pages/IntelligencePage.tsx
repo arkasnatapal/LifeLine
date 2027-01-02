@@ -523,6 +523,13 @@ export function IntelligencePage() {
               >
                 Check server connection
               </button>
+              <button
+                type="button"
+                onClick={() => setActiveRoute('settings')}
+                className="text-[11px] font-semibold text-[var(--text-primary)] hover:text-cyan"
+              >
+                Switch AI engine
+              </button>
               {serverStatus.checked && (
                 <span className="text-[10px] text-[var(--text-muted)]">
                   {serverStatus.pythonReachable

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { QRCodeSVG } from 'qrcode.react';
 import {
@@ -47,6 +47,21 @@ import { getTranslations } from '@/lib/i18n';
 import { VOICE_PROFILES } from '@/lib/voices';
 import { VoiceAvatarSvg } from '@/components/VoiceAvatarSvg';
 import { AI_ORB_POSITIONS, AI_ORB_SIZES, AI_ORB_STYLES, AiOrbPreview } from '@/components/AiOrb';
+import {
+  WEBLLM_MODELS,
+  cancelWebLlmDownload,
+  getWebLlmState,
+  loadWebLlmModel,
+  subscribeWebLlm,
+  unloadWebLlmModel,
+  type WebLlmState,
+} from '@/lib/intelligence/webllm';
+import {
+  FREE_FEATURES,
+  PRO_FEATURES,
+  PRO_WEBLLM_MODEL_IDS,
+  isProPlan,
+} from '@/lib/subscription';
 import { PageHero } from '@/components/VibeHero';
 import '@/components/settings.css';
 
@@ -365,6 +380,10 @@ export function SettingsPage() {
   } = useLifeline();
 
   const [tab, setTab] = useState<SettingsTab>('general');
+  const [webLlm, setWebLlm] = useState<WebLlmState>(getWebLlmState);
+  const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('monthly');
+  const isPro = isProPlan(state.preferences);
+  useEffect(() => subscribeWebLlm(setWebLlm), []);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const importInputRef = useRef<HTMLInputElement>(null);
   const [avatarUploading, setAvatarUploading] = useState(false);
@@ -1393,6 +1412,198 @@ export function SettingsPage() {
         {/* ── TAB 3: TARGETS & AI SPECIFICATIONS ── */}
         {tab === 'targets' && (
           <div className="space-y-5">
+            {/* AI Engine Switcher */}
+            <section className="lifeline-glass p-6 md:p-7 space-y-4">
+              <div>
+                <h3 className="font-hero font-bold text-lg">
+                  AI chat <span className="font-editorial text-[1.12em]">engine</span>
+                </h3>
+                <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                  Switch freely anytime — LIFELINE always works even without downloads or external servers.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                {(
+                  [
+                    {
+                      id: 'local_brain',
+                      title: 'Local Brain (Default)',
+                      desc: 'Instant, offline, 0 MB download. Uses your real trends and check-ins.',
+                    },
+                    {
+                      id: 'webllm',
+                      title: 'Browser AI (WebLLM)',
+                      desc: 'Runs a real offline chat model on your GPU — no Ollama install needed.',
+                    },
+                    {
+                      id: 'ollama',
+                      title: 'Self-Hosted (Ollama)',
+                      desc: 'Connect to your own Ollama server URL whenever you set one up.',
+                      pro: true,
+                    },
+                  ] as Array<{ id: 'local_brain' | 'webllm' | 'ollama'; title: string; desc: string; pro?: boolean }>
+                ).map((opt) => {
+                  const active = (state.preferences.aiEngine ?? 'local_brain') === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => updatePreferences({ aiEngine: opt.id })}
+                      className={`p-4 rounded-2xl border text-left transition-all ${
+                        active
+                          ? 'border-cyan/60 bg-cyan/[0.12]'
+                          : 'border-[var(--border-subtle)] bg-[var(--text-primary)]/[0.03] hover:border-[var(--border-strong)]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className={`text-sm font-semibold ${active ? 'text-cyan' : 'text-[var(--text-primary)]'}`}>
+                          {opt.title}
+                        </div>
+                        {opt.pro && (
+                          <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber/15 text-amber border border-amber/30">
+                            PRO
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-[var(--text-muted)] mt-1 leading-relaxed">
+                        {opt.desc}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {(state.preferences.aiEngine ?? 'local_brain') === 'webllm' && (
+                <div className="p-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--text-primary)]/[0.03] space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+                    <select
+                      value={state.preferences.webllmModel ?? WEBLLM_MODELS[0].id}
+                      onChange={(e) => {
+                        const nextId = e.target.value;
+                        if (PRO_WEBLLM_MODEL_IDS.has(nextId) && !isPro) {
+                          notify('Larger offline models are part of LIFELINE Pro.', 'warning');
+                          setTab('data');
+                          return;
+                        }
+                        updatePreferences({ webllmModel: nextId });
+                      }}
+                      className="lifeline-input flex-1"
+                    >
+                      {WEBLLM_MODELS.map((m) => {
+                        const locked = PRO_WEBLLM_MODEL_IDS.has(m.id) && !isPro;
+                        return (
+                          <option key={m.id} value={m.id}>
+                            {m.label} · {m.sizeLabel}{locked ? ' [PRO]' : ''} ({m.vramNote})
+                          </option>
+                        );
+                      })}
+                    </select>
+                    {webLlm.status === 'ready' ? (
+                      <button
+                        type="button"
+                        onClick={() => void unloadWebLlmModel()}
+                        className="lifeline-btn-ghost text-xs whitespace-nowrap"
+                      >
+                        Unload model
+                      </button>
+                    ) : webLlm.status === 'loading' ? (
+                      <button
+                        type="button"
+                        onClick={() => void cancelWebLlmDownload()}
+                        className="lifeline-btn-ghost text-xs text-amber border-amber/40 hover:bg-amber/10 whitespace-nowrap"
+                      >
+                        Cancel download
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const chosen = state.preferences.webllmModel ?? WEBLLM_MODELS[0].id;
+                          if (PRO_WEBLLM_MODEL_IDS.has(chosen) && !isPro) {
+                            notify('Upgrade to LIFELINE Pro to download larger models.', 'warning');
+                            setTab('data');
+                            return;
+                          }
+                          void loadWebLlmModel(chosen);
+                        }}
+                        className="lifeline-btn-primary text-xs whitespace-nowrap"
+                      >
+                        Download &amp; Enable
+                      </button>
+                    )}
+                  </div>
+                  {webLlm.status === 'loading' && (
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
+                        <span className="truncate pr-2">{webLlm.progressText}</span>
+                        <span className="font-mono shrink-0">{Math.round(webLlm.progress * 100)}%</span>
+                      </div>
+                      <div className="h-2 rounded-full bg-[var(--border-subtle)] overflow-hidden">
+                        <div
+                          className="h-full bg-cyan transition-all duration-200"
+                          style={{ width: `${Math.round(webLlm.progress * 100)}%` }}
+                        />
+                      </div>
+                    </div>
+                  )}
+                  {webLlm.status === 'ready' && (
+                    <p className="text-xs text-mint font-medium">{webLlm.progressText}</p>
+                  )}
+                  {webLlm.status === 'idle' && webLlm.progressText && (
+                    <p className="text-xs text-[var(--text-muted)]">{webLlm.progressText}</p>
+                  )}
+                  {(webLlm.status === 'error' || webLlm.status === 'unsupported') && webLlm.error && (
+                    <p className="text-xs text-amber">{webLlm.error}</p>
+                  )}
+                </div>
+              )}
+
+              {(state.preferences.aiEngine ?? 'local_brain') === 'ollama' && (
+                <div className="p-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--text-primary)]/[0.03] space-y-2.5">
+                  {isPro ? (
+                    <>
+                      <div className="flex items-center justify-between">
+                        <label className="text-xs text-[var(--text-secondary)] block">Ollama Server URL</label>
+                        <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-mint/15 text-mint">
+                          Pro unlocked
+                        </span>
+                      </div>
+                      <input
+                        value={state.preferences.ollamaUrl ?? 'http://localhost:11434'}
+                        onChange={(e) => updatePreferences({ ollamaUrl: e.target.value })}
+                        placeholder="http://localhost:11434"
+                        className="lifeline-input"
+                      />
+                      <p className="text-[11px] text-[var(--text-muted)]">
+                        If your Ollama server isn’t running or unreachable, LIFELINE automatically falls back to Local Brain.
+                      </p>
+                    </>
+                  ) : (
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div>
+                        <div className="text-sm font-semibold flex items-center gap-2">
+                          Custom Ollama Server URL
+                          <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber/15 text-amber border border-amber/30">
+                            PRO
+                          </span>
+                        </div>
+                        <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                          Connect your own home PC, VPS, or cloud GPU Ollama server with LIFELINE Pro.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setTab('data')}
+                        className="lifeline-btn-primary text-xs whitespace-nowrap shrink-0"
+                      >
+                        View Pro Plan
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </section>
+
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
               <section className="lifeline-glass p-6 md:p-7 space-y-5">
                 <div className="flex items-center gap-2.5">
@@ -1983,7 +2194,104 @@ export function SettingsPage() {
 
         {/* ── TAB 6: DATA & SESSION ── */}
         {tab === 'data' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="space-y-5">
+            {/* Subscription Plans (Free vs Pro) */}
+            <section className="lifeline-glass p-6 md:p-7 space-y-5">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h3 className="font-hero font-bold text-lg">
+                    Subscription <span className="font-editorial text-[1.12em]">plan</span>
+                  </h3>
+                  <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                    Current plan: <span className="font-semibold text-cyan uppercase">{isPro ? 'LIFELINE Pro' : 'Free'}</span>. Toggle below to preview Pro features locally (connect Stripe/Razorpay for live billing).
+                  </p>
+                </div>
+                <div className="inline-flex rounded-full p-1 border border-[var(--border-subtle)] bg-[var(--text-primary)]/[0.03] text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setBillingCycle('monthly')}
+                    className={`px-3 py-1 rounded-full font-semibold transition-colors ${billingCycle === 'monthly' ? 'bg-cyan/15 text-cyan' : 'text-[var(--text-muted)]'}`}
+                  >
+                    Monthly
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBillingCycle('yearly')}
+                    className={`px-3 py-1 rounded-full font-semibold transition-colors ${billingCycle === 'yearly' ? 'bg-cyan/15 text-cyan' : 'text-[var(--text-muted)]'}`}
+                  >
+                    Yearly (Save 32%)
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className={`p-5 rounded-2xl border space-y-4 ${!isPro ? 'border-cyan/50 bg-cyan/[0.05]' : 'border-[var(--border-subtle)] bg-[var(--text-primary)]/[0.02]'}`}>
+                  <div>
+                    <div className="text-sm font-bold">Free</div>
+                    <div className="font-hero text-2xl font-extrabold mt-1">$0 <span className="text-xs font-normal text-[var(--text-muted)]">/ forever</span></div>
+                  </div>
+                  <ul className="space-y-2 text-xs text-[var(--text-secondary)]">
+                    {FREE_FEATURES.map((f) => (
+                      <li key={f} className="flex items-start gap-2">
+                        <span className="text-mint mt-0.5">✓</span>
+                        <span>{f}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <button
+                    type="button"
+                    disabled={!isPro}
+                    onClick={() => {
+                      updatePreferences({ subscriptionPlan: 'free' });
+                      notify('Switched to Free plan (preview)', 'info');
+                    }}
+                    className={`w-full py-2 text-xs ${!isPro ? 'lifeline-btn-ghost opacity-60 cursor-default' : 'lifeline-btn-ghost'}`}
+                  >
+                    {!isPro ? 'Current Plan' : 'Switch to Free'}
+                  </button>
+                </div>
+
+                <div className={`p-5 rounded-2xl border space-y-4 ${isPro ? 'border-cyan/60 bg-cyan/[0.09]' : 'border-amber/35 bg-amber/[0.04]'}`}>
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="text-sm font-bold flex items-center gap-2">
+                        LIFELINE Pro
+                        <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber/15 text-amber border border-amber/30">
+                          PRO
+                        </span>
+                      </div>
+                      <div className="font-hero text-2xl font-extrabold mt-1">
+                        {billingCycle === 'monthly' ? '$6' : '$49'}{' '}
+                        <span className="text-xs font-normal text-[var(--text-muted)]">
+                          / {billingCycle === 'monthly' ? 'month' : 'year'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  <ul className="space-y-2 text-xs text-[var(--text-secondary)]">
+                    {PRO_FEATURES.map((f) => (
+                      <li key={f} className="flex items-start gap-2">
+                        <span className="text-cyan mt-0.5">★</span>
+                        <span>{f}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <button
+                    type="button"
+                    disabled={isPro}
+                    onClick={() => {
+                      updatePreferences({ subscriptionPlan: 'pro' });
+                      notify('LIFELINE Pro unlocked (local preview)!', 'success');
+                    }}
+                    className={`w-full py-2 text-xs ${isPro ? 'lifeline-btn-ghost opacity-70 cursor-default' : 'lifeline-btn-primary'}`}
+                  >
+                    {isPro ? 'Active Plan (Pro)' : 'Unlock Pro (Preview)'}
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <section className="lifeline-glass p-6 md:p-7 space-y-4">
               <div className="flex items-center gap-2.5">
                 <Database className="w-4 h-4 text-cyan" />
@@ -2016,14 +2324,14 @@ export function SettingsPage() {
                 Session &amp; <span className="font-editorial text-[1.12em]">setup</span>
               </h3>
               <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                Replay the welcome setup experience, restore initial sample records, or sign out of your account.
+                Replay the welcome setup experience, clear all local data, or sign out of your account.
               </p>
               <div className="flex flex-wrap gap-2.5">
                 <button type="button" onClick={() => setAppView('onboarding')} className="lifeline-btn-ghost text-xs">
                   <Sparkles className="w-4 h-4 text-cyan" /> Replay Onboarding
                 </button>
                 <button type="button" onClick={resetDemoData} className="lifeline-btn-ghost text-xs">
-                  <RotateCcw className="w-4 h-4" /> Reset Sample Data
+                  <RotateCcw className="w-4 h-4" /> Clear All Data
                 </button>
                 <button
                   type="button"
@@ -2034,6 +2342,7 @@ export function SettingsPage() {
                 </button>
               </div>
             </section>
+            </div>
           </div>
         )}
       </motion.div>
