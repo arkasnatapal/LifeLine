@@ -78,8 +78,24 @@ export function LandingPage() {
     mm.add('(prefers-reduced-motion: no-preference)', () => {
       const pinned = (trigger: string) => ({ trigger, start: 'top top', end: 'bottom bottom', scrub: 0.8 });
 
-      // Hero: letters drop, blob shape-shifts, emojis float
-      gsap.from('.letter-in', { y: -200, rotate: () => gsap.utils.random(-90, 90), opacity: 0, stagger: 0.05, delay: 1, duration: 1, ease: 'bounce.out' });
+      // Hero: cinematic masked line reveal (calm, crisp, Apple/Linear feel)
+      gsap.from('.hero-reveal', {
+        yPercent: 110,
+        opacity: 0,
+        filter: 'blur(10px)',
+        stagger: 0.14,
+        delay: 0.35,
+        duration: 1.05,
+        ease: 'power4.out',
+        clearProps: 'filter',
+      });
+      gsap.from('.hero-accent-line', {
+        scaleX: 0,
+        transformOrigin: 'left center',
+        duration: 0.9,
+        delay: 0.95,
+        ease: 'power3.out',
+      });
       gsap.from('.phone-wrap', { y: 120, opacity: 0, duration: 1.4, delay: 1.2, ease: 'power3.out' });
       gsap.fromTo('.ring-fill', { strokeDashoffset: 1 }, { strokeDashoffset: 0.22, duration: 2, delay: 1.8 });
       gsap.from('.row', { x: 40, opacity: 0, stagger: 0.2, delay: 2 });
@@ -148,20 +164,22 @@ export function LandingPage() {
         <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/30 to-black" />
         <div className="hero-body relative mx-auto max-w-6xl w-full grid lg:grid-cols-2 gap-14 items-center">
           <div className="text-center lg:text-left">
-            <h1 className="font-hero font-extrabold text-[clamp(2.35rem,4.9vw,4.5rem)] leading-[1.02] tracking-tight" aria-label="Your whole life, finally in sync.">
+            <h1 className="font-hero font-extrabold text-[clamp(2.35rem,4.9vw,4.5rem)] leading-[1.04] tracking-tight" aria-label="Your whole life, finally in sync.">
               {['Your whole', 'life,'].map((line) => (
-                <span key={line} className="block" aria-hidden="true">
-                  {line.split(' ').map((word, wi, arr) => (
-                    <span key={wi} className="inline-block whitespace-nowrap">
-                      {[...word].map((c, ci) => (
-                        <span key={ci} className="letter-in inline-block">{c}</span>
-                      ))}
-                      {wi < arr.length - 1 && <span className="inline-block">&nbsp;</span>}
-                    </span>
-                  ))}
+                <span key={line} className="block overflow-hidden pb-[0.06em]" aria-hidden="true">
+                  <span className="hero-reveal block will-change-transform">{line}</span>
                 </span>
               ))}
-              <span className={`${serif} block tracking-normal text-[1.12em] mt-1`} aria-hidden="true">finally in sync.</span>
+              <span className="block overflow-hidden pb-[0.12em] mt-1" aria-hidden="true">
+                <span className={`${serif} hero-reveal block tracking-normal text-[1.12em] will-change-transform`}>
+                  finally in sync.
+                </span>
+              </span>
+              <span
+                aria-hidden="true"
+                className="hero-accent-line block h-[3px] w-28 mx-auto lg:mx-0 mt-4 rounded-full"
+                style={{ background: 'linear-gradient(90deg, var(--hero-accent-from), var(--hero-accent-to))' }}
+              />
             </h1>
             <p className="mt-6 text-lg md:text-xl max-w-lg mx-auto lg:mx-0">LIFELINE brings study, health, habits and reflection into one calm place, so you can see how your days really go and plan the next one.</p>
             <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center lg:justify-start">
