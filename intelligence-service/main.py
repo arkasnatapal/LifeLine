@@ -55,6 +55,9 @@ class OnlineTrainRequest(BaseModel):
 class LocalChatRequest(BaseModel):
     prompt: str
     context_summary: str = ""
+    tone: str = "calm_supportive"
+    verbosity: str = "balanced"
+    ollama_url: Optional[str] = None
 
 
 @app.get("/health")
@@ -128,30 +131,52 @@ def online_train_and_predict(payload: OnlineTrainRequest) -> Dict[str, Any]:
 
 @app.post("/llm/local-chat", dependencies=[Depends(verify_internal_auth)])
 async def local_ollama_chat(payload: LocalChatRequest) -> Dict[str, Any]:
-    if not OLLAMA_URL:
+    target_url = (payload.ollama_url or OLLAMA_URL).strip()
+    if not target_url or not target_url.startswith(("http://", "https://")):
         raise HTTPException(
             status_code=501,
             detail="OLLAMA_URL is not configured. LIFELINE stays fully functional in Level 1/2 local mode.",
         )
 
+    tone_guide = {
+        "calm_supportive": "calm, grounded, empathetic, and reassuring",
+        "concise_direct": "sharp, direct, practical, and zero fluff",
+        "analytical": "objective, clear, structured, and pattern-focused",
+        "warm_conversational": "warm, friendly, and natural like a trusted friend",
+    }.get(payload.tone, "calm, grounded, and reassuring")
+
+    length_guide = {
+        "brief": "Keep replies tight: 1 to 3 short sentences.",
+        "balanced": "Use a natural medium length without rambling.",
+        "detailed": "Provide a thorough, thoughtful answer with practical details.",
+    }.get(payload.verbosity, "Use a natural medium length without rambling.")
+
     system_prompt = (
-        "You are LIFELINE, a calm, privacy-first personal assistant. "
-        "Base answers only on the provided user context. Never invent metrics or give medical diagnoses.\n\n"
+        "You are LIFELINE, the user's privacy-first personal life companion. "
+        f"Speak in a {tone_guide} voice. {length_guide} "
+        "Write naturally in flowing prose unless a list genuinely makes steps clearer — never force bullet points. "
+        "Base personal facts strictly on the provided context. Never invent metrics or give medical diagnoses.\n\n"
         f"Context:\n{payload.context_summary}"
     )
 
-    async with httpx.AsyncClient(timeout=60.0) as client:
-        resp = await client.post(
-            f"{OLLAMA_URL.rstrip('/')}/api/generate",
-            json={
-                "model": OLLAMA_MODEL,
-                "system": system_prompt,
-                "prompt": payload.prompt,
-                "stream": False,
-            },
+    try:
+        async with httpx.AsyncClient(timeout=60.0) as client:
+            resp = await client.post(
+                f"{target_url.rstrip('/')}/api/generate",
+                json={
+                    "model": OLLAMA_MODEL,
+                    "system": system_prompt,
+                    "prompt": payload.prompt,
+                    "stream": False,
+                },
+            )
+            resp.raise_for_status()
+            data = resp.json()
+    except httpx.HTTPError as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Could not reach self-hosted Ollama server: {type(exc).__name__}",
         )
-        resp.raise_for_status()
-        data = resp.json()
 
     return {
         "reply": data.get("response", ""),

@@ -315,21 +315,64 @@ app.post('/api/intelligence/online-predict', async (req, res) => {
   }
 });
 
-// Honest AI Companion endpoint (does not fake cloud LLM calls when unconfigured)
+// Backend AI Companion endpoint: proxies to self-hosted Python FastAPI + Ollama.
+// Never fakes cloud LLM calls; cleanly signals local_fallback if unconfigured/unreachable.
 app.post('/api/ai/chat', async (req, res) => {
-  const { message, allowedScopes = [] } = req.body ?? {};
+  const {
+    message,
+    contextSummary = '',
+    tone = 'calm_supportive',
+    verbosity = 'balanced',
+    ollamaUrl,
+    allowedScopes = [],
+  } = req.body ?? {};
   if (typeof message !== 'string' || !message.trim()) {
     return res.status(400).json({ error: 'Message is required.' });
   }
 
-  const aiConfigured = env.AI_PROVIDER !== 'none' && Boolean(env.AI_API_KEY);
+  if (INTELLIGENCE_SERVICE_URL) {
+    try {
+      const resp = await fetch(`${INTELLIGENCE_SERVICE_URL.replace(/\/$/, '')}/llm/local-chat`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(INTERNAL_SERVICE_TOKEN ? { 'X-Internal-Token': INTERNAL_SERVICE_TOKEN } : {}),
+        },
+        body: JSON.stringify({
+          prompt: message.trim(),
+          context_summary: typeof contextSummary === 'string' ? contextSummary : '',
+          tone: typeof tone === 'string' ? tone : 'calm_supportive',
+          verbosity: typeof verbosity === 'string' ? verbosity : 'balanced',
+          ...(typeof ollamaUrl === 'string' && ollamaUrl.trim() ? { ollama_url: ollamaUrl.trim() } : {}),
+        }),
+        signal: AbortSignal.timeout(30000),
+      });
+
+      if (resp.ok) {
+        const data = (await resp.json()) as { reply?: string; model?: string; provider?: string };
+        if (data.reply && data.reply.trim()) {
+          return res.json({
+            mode: 'backend_ollama',
+            provider: data.provider ?? 'self_hosted_ollama',
+            model: data.model ?? null,
+            reply: data.reply.trim(),
+            scopesUsed: Array.isArray(allowedScopes) ? allowedScopes : [],
+            notice: null,
+          });
+        }
+      }
+    } catch {
+      // Fall through honestly to local_fallback
+    }
+  }
+
   return res.json({
-    mode: aiConfigured ? 'live' : 'local_demo',
-    provider: env.AI_PROVIDER,
+    mode: 'local_fallback',
+    provider: 'local_brain',
+    reply: null,
     scopesUsed: Array.isArray(allowedScopes) ? allowedScopes : [],
-    notice: aiConfigured
-      ? null
-      : 'External AI provider is not configured in .env. Running in calm local companion mode using your recorded browser state.',
+    notice:
+      'Self-hosted AI backend is not running right now. Using your on-device Local Brain instead.',
   });
 });
 
