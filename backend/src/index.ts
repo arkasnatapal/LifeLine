@@ -1397,6 +1397,11 @@ app.use((err: unknown, _req: express.Request, res: express.Response, _next: expr
   res.status(500).json({ error: 'Internal server error' });
 });
 
-app.listen(env.PORT, () => {
-  console.log(`[LIFELINE API] listening on http://localhost:${env.PORT} (${env.NODE_ENV})`);
-});
+export default app;
+
+// Only start the standalone HTTP listener outside Vercel serverless runtime
+if (!process.env.VERCEL) {
+  app.listen(env.PORT, () => {
+    console.log(`[LIFELINE API] listening on http://localhost:${env.PORT} (${env.NODE_ENV})`);
+  });
+}
