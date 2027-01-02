@@ -10,6 +10,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useLifeline } from '@/store/LifelineContext';
+import { apiUrl } from '@/lib/api';
 import { PageHero } from '@/components/VibeHero';
 import {
   detectDeviceCapabilities,
@@ -79,7 +80,7 @@ export function IntelligencePage() {
 
   const checkServerStatus = async () => {
     try {
-      const resp = await fetch('/api/intelligence/status', { signal: AbortSignal.timeout(2500) });
+      const resp = await fetch(apiUrl('/api/intelligence/status'), { signal: AbortSignal.timeout(2500) });
       if (!resp.ok) {
         setServerStatus({ checked: true, postgres: false, pythonReachable: false, ollamaConfigured: false });
         return;

@@ -9,6 +9,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useLifeline } from '@/store/LifelineContext';
+import { apiUrl } from '@/lib/api';
 import { generateSixDigitOtp, validateEmailAddress } from '@/lib/authSecurity';
 import { TurnstileWidget } from '@/components/TurnstileWidget';
 import { AuthCinemaCanvas } from '@/components/AuthCinemaCanvas';
@@ -71,7 +72,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
     if (mode === 'login') {
       setLoading(true);
       try {
-        const res = await fetch('/api/auth/login', {
+        const res = await fetch(apiUrl('/api/auth/login'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
@@ -132,7 +133,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
 
     setLoading(true);
     try {
-      const res = await fetch('/api/auth/signup/start', {
+      const res = await fetch(apiUrl('/api/auth/signup/start'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -184,7 +185,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
 
     setLoading(true);
     try {
-      const res = await fetch('/api/auth/signup/verify', {
+      const res = await fetch(apiUrl('/api/auth/signup/verify'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: email.trim().toLowerCase(), code: cleaned }),
@@ -225,7 +226,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
 
     setLoading(true);
     try {
-      const res = await fetch('/api/auth/login/mfa', {
+      const res = await fetch(apiUrl('/api/auth/login/mfa'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: email.trim().toLowerCase(), password, code: cleaned }),

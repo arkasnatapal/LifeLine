@@ -25,6 +25,7 @@ import { buildLocalAiReply } from '@/lib/analytics';
 import { generateWebLlmReply, getWebLlmState } from '@/lib/intelligence/webllm';
 import { buildFullAppContext, learnKeywordsFromMessage } from '@/lib/intelligence/contextBuilder';
 import { getLocale } from '@/lib/i18n';
+import { apiUrl } from '@/lib/api';
 import { getVoiceProfile, pickSpeechVoice } from '@/lib/voices';
 import { todayISO, uid } from '@/lib/utils';
 
@@ -585,7 +586,7 @@ export function LifelineProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (useOllama) {
-        void fetch('/api/ai/chat', {
+        void fetch(apiUrl('/api/ai/chat'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -769,7 +770,7 @@ export function LifelineProvider({ children }: { children: React.ReactNode }) {
       try {
         const token = localStorage.getItem(TOKEN_KEY);
         if (token) {
-          void fetch('/api/profile/sync', {
+          void fetch(apiUrl('/api/profile/sync'), {
             method: 'PUT',
             headers: {
               'Content-Type': 'application/json',
@@ -799,7 +800,7 @@ export function LifelineProvider({ children }: { children: React.ReactNode }) {
     }
     if (!token) return;
     const t = window.setTimeout(() => {
-      void fetch('/api/profile/sync', {
+      void fetch(apiUrl('/api/profile/sync'), {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',

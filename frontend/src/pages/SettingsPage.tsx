@@ -31,6 +31,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import { useLifeline } from '@/store/LifelineContext';
+import { apiUrl } from '@/lib/api';
 import type {
   AccentPalette,
   AtmosphereStyle,
@@ -436,7 +437,7 @@ export function SettingsPage() {
       return;
     }
     if (!token) return;
-    void fetch('/api/auth/devices', {
+    void fetch(apiUrl('/api/auth/devices'), {
       headers: { Authorization: `Bearer ${token}` },
     })
       .then((res) => (res.ok ? res.json() : null))
@@ -2170,7 +2171,7 @@ export function SettingsPage() {
                       onClick={() => {
                         const token = localStorage.getItem('lifeline_jwt_v1');
                         if (token) {
-                          void fetch('/api/auth/devices/revoke-others', {
+                          void fetch(apiUrl('/api/auth/devices/revoke-others'), {
                             method: 'POST',
                             headers: { Authorization: `Bearer ${token}` },
                           });
@@ -2230,7 +2231,7 @@ export function SettingsPage() {
                         onClick={() => {
                           const token = localStorage.getItem('lifeline_jwt_v1');
                           if (token) {
-                            void fetch(`/api/auth/devices/${encodeURIComponent(sess.id)}`, {
+                            void fetch(apiUrl(`/api/auth/devices/${encodeURIComponent(sess.id)}`), {
                               method: 'DELETE',
                               headers: { Authorization: `Bearer ${token}` },
                             });
@@ -2626,7 +2627,7 @@ export function SettingsPage() {
                     }
                     setPassBusy(true);
                     try {
-                      const res = await fetch('/api/auth/change-password', {
+                      const res = await fetch(apiUrl('/api/auth/change-password'), {
                         method: 'POST',
                         headers: {
                           'Content-Type': 'application/json',
@@ -2687,7 +2688,7 @@ export function SettingsPage() {
                       onClick={() => {
                         const token = localStorage.getItem('lifeline_jwt_v1');
                         if (token) {
-                          void fetch('/api/auth/devices/revoke-others', {
+                          void fetch(apiUrl('/api/auth/devices/revoke-others'), {
                             method: 'POST',
                             headers: { Authorization: `Bearer ${token}` },
                           });
@@ -2733,7 +2734,7 @@ export function SettingsPage() {
                       setDeleteBusy(true);
                       try {
                         if (token) {
-                          const res = await fetch('/api/auth/account', {
+                          const res = await fetch(apiUrl('/api/auth/account'), {
                             method: 'DELETE',
                             headers: { Authorization: `Bearer ${token}` },
                           });

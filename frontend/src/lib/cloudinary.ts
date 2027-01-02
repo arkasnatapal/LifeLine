@@ -1,3 +1,5 @@
+import { apiUrl } from '@/lib/api';
+
 export interface AvatarUploadResult {
   url: string;
   source: 'cloudinary' | 'local';
@@ -53,7 +55,7 @@ export async function syncAvatarUrlToBackend(params: {
 }): Promise<boolean> {
   if (!params.email.trim()) return false;
   try {
-    const res = await fetch('/api/media/avatar', {
+    const res = await fetch(apiUrl('/api/media/avatar'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(params),
@@ -84,7 +86,7 @@ export async function uploadProfileAvatar(
   const compressed = await compressToDataUrl(file);
   if (meta?.email?.trim()) {
     try {
-      const res = await fetch('/api/media/avatar', {
+      const res = await fetch(apiUrl('/api/media/avatar'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
