@@ -225,7 +225,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
                       required
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      placeholder="e.g., Arjun Rao"
+                      placeholder="e.g., Your name"
                       className="lifeline-input"
                     />
                   </div>
@@ -293,16 +293,6 @@ export function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
                   {loading ? 'Sending code…' : 'Continue'}
                   <ArrowRight className="w-4 h-4" />
                 </button>
-
-                {panelMode === 'login' && (
-                  <button
-                    type="button"
-                    onClick={() => completeAuth('demo@lifeline.local', 'Demo User')}
-                    className="w-full lifeline-btn-ghost py-3 text-xs text-white/75 hover:text-white"
-                  >
-                    Continue as Demo User
-                  </button>
-                )}
               </motion.form>
             )}
 

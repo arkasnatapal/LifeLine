@@ -164,7 +164,7 @@ export function OnboardingPage() {
   const { state, updatePreferences, completeOnboarding } = useLifeline();
   const p = state.preferences;
   const [step, setStep] = useState(0);
-  const [name, setName] = useState(p.displayName && p.displayName !== 'Demo User' ? p.displayName : '');
+  const [name, setName] = useState(p.displayName && p.displayName !== 'Demo User' && p.displayName !== 'You' ? p.displayName : '');
   const [focus, setFocus] = useState(Math.max(0, FOCUS.indexOf(p.primaryFocus)));
   const [spaces, setSpaces] = useState(['Study', 'Sleep']);
   const [study, setStudy] = useState(Math.max(1, Math.min(8, Math.round((p.dailyStudyTargetMin || 240) / 60))));

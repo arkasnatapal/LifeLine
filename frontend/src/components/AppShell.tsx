@@ -248,7 +248,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {!isRail && (
               <span className="min-w-0">
                 <span className="block truncate text-sm font-semibold">{state.preferences.displayName}</span>
-                <span className="block truncate text-xs text-[var(--text-muted)]">{state.isDemoData ? 'Demo space' : state.preferences.email}</span>
+                <span className="block truncate text-xs text-[var(--text-muted)]">{state.preferences.email || 'Personal space'}</span>
               </span>
             )}
           </button>
@@ -289,7 +289,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   )}
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-semibold">{state.preferences.displayName}</span>
-                    <span className="block truncate text-xs text-[var(--text-muted)]">{state.isDemoData ? 'Demo space' : state.preferences.email}</span>
+                    <span className="block truncate text-xs text-[var(--text-muted)]">{state.preferences.email || 'Personal space'}</span>
                   </span>
                 </button>
               </div>
