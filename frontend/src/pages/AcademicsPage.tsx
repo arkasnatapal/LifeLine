@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Plus } from 'lucide-react';
 import { useLifeline } from '@/store/LifelineContext';
@@ -6,8 +6,14 @@ import { CHART_TOOLTIP_STYLE, todayISO } from '@/lib/utils';
 import { PageHero } from '@/components/VibeHero';
 
 export function AcademicsPage() {
-  const { state, addStudySession, cycleTopicStatus } = useLifeline();
+  const { state, addSubject, addStudySession, cycleTopicStatus } = useLifeline();
   const [subjectId, setSubjectId] = useState(state.subjects[0]?.id ?? '');
+  const [newSubName, setNewSubName] = useState('');
+  const [newSubCode, setNewSubCode] = useState('');
+  const [newSubTarget, setNewSubTarget] = useState(4);
+  useEffect(() => {
+    if (!subjectId && state.subjects[0]?.id) setSubjectId(state.subjects[0].id);
+  }, [subjectId, state.subjects]);
   const [topicTitle, setTopicTitle] = useState('');
   const [actualMin, setActualMin] = useState(60);
   const [focusRating, setFocusRating] = useState(4);
@@ -40,6 +46,53 @@ export function AcademicsPage() {
         accent="mastery."
         description="Track study hours against weekly targets, log focus sessions, and cycle topic readiness."
       />
+
+      <div className="lifeline-card p-6 space-y-3">
+        <div>
+          <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-cyan">Setup</div>
+          <h3 className="font-hero font-bold text-base mt-0.5">Add a subject</h3>
+        </div>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!newSubName.trim()) return;
+            addSubject({
+              name: newSubName.trim(),
+              code: (newSubCode.trim() || newSubName.trim().slice(0, 4)).toUpperCase(),
+              color: '#00F0FF',
+              targetHoursPerWeek: Math.max(1, Number(newSubTarget) || 4),
+            });
+            setNewSubName('');
+            setNewSubCode('');
+          }}
+          className="grid grid-cols-1 sm:grid-cols-12 gap-2.5"
+        >
+          <input
+            value={newSubName}
+            onChange={(e) => setNewSubName(e.target.value)}
+            placeholder="Subject name (e.g., Physics)"
+            className="lifeline-input sm:col-span-5"
+          />
+          <input
+            value={newSubCode}
+            onChange={(e) => setNewSubCode(e.target.value)}
+            placeholder="Code (e.g., PHY)"
+            className="lifeline-input sm:col-span-3"
+          />
+          <input
+            type="number"
+            min={1}
+            max={40}
+            value={newSubTarget}
+            onChange={(e) => setNewSubTarget(Number(e.target.value))}
+            placeholder="hrs/wk"
+            className="lifeline-input sm:col-span-2"
+          />
+          <button type="submit" className="lifeline-btn-primary sm:col-span-2 text-xs">
+            <Plus className="w-3.5 h-3.5" /> Add
+          </button>
+        </form>
+      </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Weekly Hours Chart */}

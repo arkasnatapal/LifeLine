@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Lock, Plus } from 'lucide-react';
 import { useLifeline } from '@/store/LifelineContext';
 import { todayISO } from '@/lib/utils';
@@ -10,6 +10,9 @@ export function RelationshipsPage() {
   const [relationType, setRelationType] = useState('Friend');
   const [importantNote, setImportantNote] = useState('');
   const [personId, setPersonId] = useState(state.people[0]?.id ?? '');
+  useEffect(() => {
+    if (!personId && state.people[0]?.id) setPersonId(state.people[0].id);
+  }, [personId, state.people]);
   const [summary, setSummary] = useState('');
 
   const handleAddPerson = (e: React.FormEvent) => {
