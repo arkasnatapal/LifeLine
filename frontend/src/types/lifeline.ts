@@ -242,6 +242,8 @@ export type FontPair = 'editorial' | 'modern' | 'mono';
 export type AiOrbStyle = 'classic' | 'companion' | 'core' | 'pill' | 'minimal';
 export type AiOrbPosition = 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left';
 export type AiOrbSize = 'sm' | 'md' | 'lg';
+export type AiEngineMode = 'local_brain' | 'webllm' | 'ollama';
+export type SubscriptionPlan = 'free' | 'pro';
 
 export interface UserPreferences {
   displayName: string;
@@ -264,6 +266,10 @@ export interface UserPreferences {
   aiProactivity?: 'on_demand' | 'gentle' | 'active';
   aiExplainContext?: boolean;
   aiAutoSuggestPatterns?: boolean;
+  aiEngine?: AiEngineMode;
+  webllmModel?: string;
+  ollamaUrl?: string;
+  subscriptionPlan?: SubscriptionPlan;
   clockFormat?: '12h' | '24h';
   fontScale?: 'small' | 'default' | 'large';
   weekStartsOn?: 'monday' | 'sunday';
