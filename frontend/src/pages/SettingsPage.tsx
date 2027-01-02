@@ -6,6 +6,7 @@ import {
   Check,
   Cloud,
   Copy,
+  CreditCard,
   Database,
   Download,
   Globe,
@@ -65,7 +66,15 @@ import {
 import { PageHero } from '@/components/VibeHero';
 import '@/components/settings.css';
 
-type SettingsTab = 'general' | 'personalization' | 'targets' | 'voice' | 'security' | 'data';
+type SettingsTab =
+  | 'general'
+  | 'personalization'
+  | 'targets'
+  | 'voice'
+  | 'security'
+  | 'subscription'
+  | 'data'
+  | 'account';
 
 const SETTINGS_TABS: Array<{ id: SettingsTab; label: string; icon: typeof User }> = [
   { id: 'general', label: 'General', icon: User },
@@ -73,7 +82,9 @@ const SETTINGS_TABS: Array<{ id: SettingsTab; label: string; icon: typeof User }
   { id: 'targets', label: 'Goals & AI', icon: Target },
   { id: 'voice', label: 'Voice', icon: Volume2 },
   { id: 'security', label: 'Privacy & Security', icon: Shield },
-  { id: 'data', label: 'Data & Session', icon: Database },
+  { id: 'subscription', label: 'Subscription', icon: CreditCard },
+  { id: 'data', label: 'Data Management', icon: Database },
+  { id: 'account', label: 'Auth & Sessions', icon: KeyRound },
 ];
 
 const TAB_HINTS: Record<SettingsTab, string> = {
@@ -82,7 +93,9 @@ const TAB_HINTS: Record<SettingsTab, string> = {
   targets: 'Daily goals and companion',
   voice: 'Voices and speech',
   security: 'Sign-in and devices',
-  data: 'Backup and account',
+  subscription: 'Plan and billing',
+  data: 'Backup and storage',
+  account: 'Sign out and delete',
 };
 
 const TIMEZONES = [
@@ -382,8 +395,25 @@ export function SettingsPage() {
   const [tab, setTab] = useState<SettingsTab>('general');
   const [webLlm, setWebLlm] = useState<WebLlmState>(getWebLlmState);
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('monthly');
+  const [curPass, setCurPass] = useState('');
+  const [newPass, setNewPass] = useState('');
+  const [passBusy, setPassBusy] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [storageInfo, setStorageInfo] = useState<{ usedMb: number; quotaGb: number } | null>(null);
   const isPro = isProPlan(state.preferences);
   useEffect(() => subscribeWebLlm(setWebLlm), []);
+  useEffect(() => {
+    if (tab !== 'data' || typeof navigator === 'undefined' || !navigator.storage?.estimate) return;
+    void navigator.storage.estimate().then((est) => {
+      if (typeof est.usage === 'number' && typeof est.quota === 'number') {
+        setStorageInfo({
+          usedMb: Math.round((est.usage / (1024 * 1024)) * 10) / 10,
+          quotaGb: Math.round((est.quota / (1024 * 1024 * 1024)) * 10) / 10,
+        });
+      }
+    });
+  }, [tab]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const importInputRef = useRef<HTMLInputElement>(null);
   const [avatarUploading, setAvatarUploading] = useState(false);
@@ -393,22 +423,39 @@ export function SettingsPage() {
   const [mfaDraftSecret, setMfaDraftSecret] = useState<string | null>(null);
   const [mfaDraftCodes, setMfaDraftCodes] = useState<string[]>([]);
   const [mfaVerifyInput, setMfaVerifyInput] = useState('');
-  const [otherSessions, setOtherSessions] = useState([
-    {
-      id: 'sess-phone',
-      name: 'Safari on iOS',
-      kind: 'mobile' as const,
-      lastActive: '2 hours ago',
-      location: 'Local preview session',
-    },
-    {
-      id: 'sess-laptop',
-      name: 'Firefox on Linux',
-      kind: 'desktop' as const,
-      lastActive: 'Yesterday',
-      location: 'Local preview session',
-    },
-  ]);
+  const [otherSessions, setOtherSessions] = useState<
+    Array<{ id: string; name: string; kind: 'mobile' | 'desktop'; lastActive: string; location: string }>
+  >([]);
+
+  // Load real active device sessions from Neon Postgres
+  useEffect(() => {
+    let token: string | null = null;
+    try {
+      token = localStorage.getItem('lifeline_jwt_v1');
+    } catch {
+      return;
+    }
+    if (!token) return;
+    void fetch('/api/auth/devices', {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { sessions?: Array<{ id: string; name: string; kind: 'mobile' | 'desktop'; lastActive: string; isCurrent: boolean }> } | null) => {
+        if (!data?.sessions) return;
+        setOtherSessions(
+          data.sessions
+            .filter((s) => !s.isCurrent)
+            .map((s) => ({
+              id: s.id,
+              name: s.name,
+              kind: s.kind,
+              lastActive: new Date(s.lastActive).toLocaleString(),
+              location: 'Verified session',
+            }))
+        );
+      })
+      .catch(() => undefined);
+  }, [tab]);
 
   const currentDevice = useMemo(() => detectCurrentDevice(), []);
   const cloudinaryReady = isCloudinaryConfigured();
@@ -431,7 +478,10 @@ export function SettingsPage() {
     setAvatarError(null);
     setAvatarUploading(true);
     try {
-      const result = await uploadProfileAvatar(file);
+      const result = await uploadProfileAvatar(file, {
+        email: state.preferences.email,
+        displayName: state.preferences.displayName,
+      });
       updatePreferences({ avatarUrl: result.url });
       setUrlDraft(result.url);
       notify(
@@ -538,7 +588,7 @@ export function SettingsPage() {
       <nav aria-label="Settings categories" className="st-nav lg:sticky lg:top-20">
         {SETTINGS_TABS.map((item) => {
           const Icon = item.icon;
-          const label = t.settingsTabs[item.id] ?? item.label;
+          const label = (t.settingsTabs as Record<string, string>)[item.id] ?? item.label;
           return (
             <button
               key={item.id}
@@ -559,7 +609,7 @@ export function SettingsPage() {
         })}
       </nav>
       <div className="lg:hidden flex items-center justify-between px-1 -mt-2 text-xs text-[var(--text-muted)]">
-        <span className="font-semibold text-[var(--text-primary)]">{t.settingsTabs[tab] ?? SETTINGS_TABS.find((i) => i.id === tab)?.label}</span>
+        <span className="font-semibold text-[var(--text-primary)]">{(t.settingsTabs as Record<string, string>)[tab] ?? SETTINGS_TABS.find((i) => i.id === tab)?.label}</span>
         <span>{TAB_HINTS[tab]}</span>
       </div>
 
@@ -1482,7 +1532,7 @@ export function SettingsPage() {
                         const nextId = e.target.value;
                         if (PRO_WEBLLM_MODEL_IDS.has(nextId) && !isPro) {
                           notify('Larger offline models are part of LIFELINE Pro.', 'warning');
-                          setTab('data');
+                          setTab('subscription');
                           return;
                         }
                         updatePreferences({ webllmModel: nextId });
@@ -1521,7 +1571,7 @@ export function SettingsPage() {
                           const chosen = state.preferences.webllmModel ?? WEBLLM_MODELS[0].id;
                           if (PRO_WEBLLM_MODEL_IDS.has(chosen) && !isPro) {
                             notify('Upgrade to LIFELINE Pro to download larger models.', 'warning');
-                            setTab('data');
+                            setTab('subscription');
                             return;
                           }
                           void loadWebLlmModel(chosen);
@@ -1593,7 +1643,7 @@ export function SettingsPage() {
                       </div>
                       <button
                         type="button"
-                        onClick={() => setTab('data')}
+                        onClick={() => setTab('subscription')}
                         className="lifeline-btn-primary text-xs whitespace-nowrap shrink-0"
                       >
                         View Pro Plan
@@ -2118,6 +2168,13 @@ export function SettingsPage() {
                     <button
                       type="button"
                       onClick={() => {
+                        const token = localStorage.getItem('lifeline_jwt_v1');
+                        if (token) {
+                          void fetch('/api/auth/devices/revoke-others', {
+                            method: 'POST',
+                            headers: { Authorization: `Bearer ${token}` },
+                          });
+                        }
                         setOtherSessions([]);
                         notify('Signed out of all other devices');
                       }}
@@ -2171,6 +2228,13 @@ export function SettingsPage() {
                       <button
                         type="button"
                         onClick={() => {
+                          const token = localStorage.getItem('lifeline_jwt_v1');
+                          if (token) {
+                            void fetch(`/api/auth/devices/${encodeURIComponent(sess.id)}`, {
+                              method: 'DELETE',
+                              headers: { Authorization: `Bearer ${token}` },
+                            });
+                          }
                           setOtherSessions((prev) => prev.filter((x) => x.id !== sess.id));
                           notify(`Signed out ${sess.name}`, 'info');
                         }}
@@ -2192,157 +2256,511 @@ export function SettingsPage() {
           </div>
         )}
 
-        {/* ── TAB 6: DATA & SESSION ── */}
-        {tab === 'data' && (
+        {/* ── TAB 6: SUBSCRIPTION MODEL ── */}
+        {tab === 'subscription' && (
           <div className="space-y-5">
-            {/* Subscription Plans (Free vs Pro) */}
-            <section className="lifeline-glass p-6 md:p-7 space-y-5">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <h3 className="font-hero font-bold text-lg">
-                    Subscription <span className="font-editorial text-[1.12em]">plan</span>
+            {/* Hero Current Plan Banner */}
+            <section
+              className="relative overflow-hidden rounded-3xl border p-6 md:p-7"
+              style={
+                isPro
+                  ? {
+                      borderColor: 'rgb(var(--accent-cyan) / 0.5)',
+                      background:
+                        'linear-gradient(135deg, rgb(var(--accent-cyan) / 0.16), rgb(var(--accent-sky) / 0.08) 55%, transparent)',
+                    }
+                  : {
+                      borderColor: 'var(--border-subtle)',
+                      background:
+                        'linear-gradient(135deg, rgb(var(--accent-amber) / 0.08), transparent 60%)',
+                    }
+              }
+            >
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-16 -right-12 h-48 w-48 rounded-full blur-3xl opacity-35"
+                style={{ background: isPro ? 'rgb(var(--accent-cyan))' : 'rgb(var(--accent-amber))' }}
+              />
+              <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="space-y-1.5">
+                  <div className="inline-flex items-center gap-2">
+                    <span
+                      className={`text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full border ${
+                        isPro
+                          ? 'bg-cyan/15 text-cyan border-cyan/40'
+                          : 'bg-[var(--text-primary)]/[0.06] text-[var(--text-secondary)] border-[var(--border-subtle)]'
+                      }`}
+                    >
+                      {isPro ? 'Active · LIFELINE Pro' : 'Current Plan · Free'}
+                    </span>
+                    {isPro && (
+                      <span className="text-[11px] font-medium text-mint">All features unlocked</span>
+                    )}
+                  </div>
+                  <h3 className="font-hero font-extrabold text-2xl">
+                    {isPro ? (
+                      <>You’re on <span className="font-editorial text-[1.1em] text-cyan">Pro.</span></>
+                    ) : (
+                      <>Ready to unlock <span className="font-editorial text-[1.1em] text-cyan">everything?</span></>
+                    )}
                   </h3>
-                  <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                    Current plan: <span className="font-semibold text-cyan uppercase">{isPro ? 'LIFELINE Pro' : 'Free'}</span>. Toggle below to preview Pro features locally (connect Stripe/Razorpay for live billing).
+                  <p className="text-xs sm:text-sm text-[var(--text-secondary)] max-w-xl leading-relaxed">
+                    {isPro
+                      ? `Thanks for supporting LIFELINE${state.preferences.email ? ` (${state.preferences.email})` : ''}. Custom Ollama servers, larger offline AI models, multi-device sync, and full customization are all active.`
+                      : 'Free covers all your daily tracking and Local Brain insights. Upgrade to Pro for custom Ollama server URLs, larger offline AI models, encrypted multi-device sync, and 90-day exports.'}
                   </p>
                 </div>
-                <div className="inline-flex rounded-full p-1 border border-[var(--border-subtle)] bg-[var(--text-primary)]/[0.03] text-xs">
-                  <button
-                    type="button"
-                    onClick={() => setBillingCycle('monthly')}
-                    className={`px-3 py-1 rounded-full font-semibold transition-colors ${billingCycle === 'monthly' ? 'bg-cyan/15 text-cyan' : 'text-[var(--text-muted)]'}`}
-                  >
-                    Monthly
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setBillingCycle('yearly')}
-                    className={`px-3 py-1 rounded-full font-semibold transition-colors ${billingCycle === 'yearly' ? 'bg-cyan/15 text-cyan' : 'text-[var(--text-muted)]'}`}
-                  >
-                    Yearly (Save 32%)
-                  </button>
+
+                <div className="shrink-0 flex flex-col items-start sm:items-end gap-1.5">
+                  {isPro ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        updatePreferences({ subscriptionPlan: 'free' });
+                        notify('Switched to Free plan (preview)', 'info');
+                      }}
+                      className="text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] underline underline-offset-4"
+                    >
+                      Switch to Free (preview)
+                    </button>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          updatePreferences({ subscriptionPlan: 'pro' });
+                          notify('LIFELINE Pro unlocked (local preview)!', 'success');
+                        }}
+                        className="lifeline-btn-primary text-xs px-5 py-2.5"
+                      >
+                        <Sparkles className="w-3.5 h-3.5" /> Upgrade to Pro
+                      </button>
+                      <span className="text-[10px] text-[var(--text-muted)]">
+                        {billingCycle === 'monthly' ? '$6/month' : '$49/year · save 32%'}
+                      </span>
+                    </>
+                  )}
                 </div>
               </div>
+            </section>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className={`p-5 rounded-2xl border space-y-4 ${!isPro ? 'border-cyan/50 bg-cyan/[0.05]' : 'border-[var(--border-subtle)] bg-[var(--text-primary)]/[0.02]'}`}>
+            {/* Plan Details / Comparison */}
+            {isPro ? (
+              <section className="lifeline-glass p-6 md:p-7 space-y-4">
+                <div>
+                  <h4 className="font-hero font-bold text-base">Included with your Pro plan</h4>
+                  <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                    Every capability below is active on your account{state.preferences.email ? ` · ${state.preferences.email}` : ''}.
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {PRO_FEATURES.map((f) => (
+                    <div
+                      key={f}
+                      className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-[var(--text-primary)]/[0.03] border border-cyan/20 text-xs text-[var(--text-primary)]"
+                    >
+                      <Check className="w-4 h-4 text-mint shrink-0 mt-0.5" />
+                      <span>{f}</span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            ) : (
+              <section className="lifeline-glass p-6 md:p-7 space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <div className="text-sm font-bold">Free</div>
-                    <div className="font-hero text-2xl font-extrabold mt-1">$0 <span className="text-xs font-normal text-[var(--text-muted)]">/ forever</span></div>
+                    <h4 className="font-hero font-bold text-base">Compare Free &amp; Pro</h4>
+                    <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                      Local preview toggle — connect Stripe or Razorpay when ready for live billing.
+                    </p>
                   </div>
-                  <ul className="space-y-2 text-xs text-[var(--text-secondary)]">
-                    {FREE_FEATURES.map((f) => (
-                      <li key={f} className="flex items-start gap-2">
-                        <span className="text-mint mt-0.5">✓</span>
-                        <span>{f}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <button
-                    type="button"
-                    disabled={!isPro}
-                    onClick={() => {
-                      updatePreferences({ subscriptionPlan: 'free' });
-                      notify('Switched to Free plan (preview)', 'info');
-                    }}
-                    className={`w-full py-2 text-xs ${!isPro ? 'lifeline-btn-ghost opacity-60 cursor-default' : 'lifeline-btn-ghost'}`}
-                  >
-                    {!isPro ? 'Current Plan' : 'Switch to Free'}
-                  </button>
+                  <div className="inline-flex rounded-full p-1 border border-[var(--border-subtle)] bg-[var(--text-primary)]/[0.03] text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setBillingCycle('monthly')}
+                      className={`px-3 py-1 rounded-full font-semibold transition-colors ${billingCycle === 'monthly' ? 'bg-cyan/15 text-cyan' : 'text-[var(--text-muted)]'}`}
+                    >
+                      Monthly
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setBillingCycle('yearly')}
+                      className={`px-3 py-1 rounded-full font-semibold transition-colors ${billingCycle === 'yearly' ? 'bg-cyan/15 text-cyan' : 'text-[var(--text-muted)]'}`}
+                    >
+                      Yearly (Save 32%)
+                    </button>
+                  </div>
                 </div>
 
-                <div className={`p-5 rounded-2xl border space-y-4 ${isPro ? 'border-cyan/60 bg-cyan/[0.09]' : 'border-amber/35 bg-amber/[0.04]'}`}>
-                  <div className="flex items-start justify-between gap-2">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="p-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--text-primary)]/[0.02] space-y-4">
                     <div>
-                      <div className="text-sm font-bold flex items-center gap-2">
-                        LIFELINE Pro
-                        <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber/15 text-amber border border-amber/30">
-                          PRO
-                        </span>
-                      </div>
+                      <div className="text-sm font-bold">Free</div>
                       <div className="font-hero text-2xl font-extrabold mt-1">
-                        {billingCycle === 'monthly' ? '$6' : '$49'}{' '}
-                        <span className="text-xs font-normal text-[var(--text-muted)]">
-                          / {billingCycle === 'monthly' ? 'month' : 'year'}
-                        </span>
+                        $0 <span className="text-xs font-normal text-[var(--text-muted)]">/ forever</span>
                       </div>
                     </div>
+                    <ul className="space-y-2 text-xs text-[var(--text-secondary)]">
+                      {FREE_FEATURES.map((f) => (
+                        <li key={f} className="flex items-start gap-2">
+                          <span className="text-mint mt-0.5">✓</span>
+                          <span>{f}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="w-full py-2 text-center text-xs font-semibold rounded-full border border-[var(--border-subtle)] text-[var(--text-muted)]">
+                      Current Plan
+                    </div>
                   </div>
-                  <ul className="space-y-2 text-xs text-[var(--text-secondary)]">
-                    {PRO_FEATURES.map((f) => (
-                      <li key={f} className="flex items-start gap-2">
-                        <span className="text-cyan mt-0.5">★</span>
-                        <span>{f}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <button
-                    type="button"
-                    disabled={isPro}
-                    onClick={() => {
-                      updatePreferences({ subscriptionPlan: 'pro' });
-                      notify('LIFELINE Pro unlocked (local preview)!', 'success');
-                    }}
-                    className={`w-full py-2 text-xs ${isPro ? 'lifeline-btn-ghost opacity-70 cursor-default' : 'lifeline-btn-primary'}`}
-                  >
-                    {isPro ? 'Active Plan (Pro)' : 'Unlock Pro (Preview)'}
-                  </button>
-                </div>
-              </div>
-            </section>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <section className="lifeline-glass p-6 md:p-7 space-y-4">
-              <div className="flex items-center gap-2.5">
-                <Database className="w-4 h-4 text-cyan" />
-                <h3 className="font-hero font-bold text-lg">
-                  Backup &amp; <span className="font-editorial text-[1.12em]">restore</span>
+                  <div className="p-5 rounded-2xl border border-cyan/50 bg-cyan/[0.07] space-y-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="text-sm font-bold flex items-center gap-2">
+                          LIFELINE Pro
+                          <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber/15 text-amber border border-amber/30">
+                            Recommended
+                          </span>
+                        </div>
+                        <div className="font-hero text-2xl font-extrabold mt-1">
+                          {billingCycle === 'monthly' ? '$6' : '$49'}{' '}
+                          <span className="text-xs font-normal text-[var(--text-muted)]">
+                            / {billingCycle === 'monthly' ? 'month' : 'year'}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                    <ul className="space-y-2 text-xs text-[var(--text-secondary)]">
+                      {PRO_FEATURES.map((f) => (
+                        <li key={f} className="flex items-start gap-2">
+                          <span className="text-cyan mt-0.5">★</span>
+                          <span>{f}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        updatePreferences({ subscriptionPlan: 'pro' });
+                        notify('LIFELINE Pro unlocked (local preview)!', 'success');
+                      }}
+                      className="w-full py-2.5 text-xs lifeline-btn-primary justify-center"
+                    >
+                      Upgrade to Pro (Preview)
+                    </button>
+                  </div>
+                </div>
+              </section>
+            )}
+          </div>
+        )}
+
+        {/* ── TAB 7: DATA MANAGEMENT ── */}
+        {tab === 'data' && (
+          <div className="space-y-5">
+            <section className="lifeline-glass p-6 md:p-7 space-y-5">
+              <div>
+                <h3 className="font-hero font-bold text-lg flex items-center gap-2">
+                  <Database className="w-4 h-4 text-cyan" />
+                  <span>Data <span className="font-editorial text-[1.12em]">management</span></span>
                 </h3>
+                <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                  Export your records, restore backups, and review what is stored on your device.
+                </p>
               </div>
-              <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                Export all your activities, goals, journal entries, and preferences as JSON or restore from a previous backup.
-              </p>
-              <div className="flex flex-wrap gap-2.5">
-                <button type="button" onClick={handleExportJson} className="lifeline-btn-primary text-xs">
+
+              {storageInfo && (
+                <div className="p-4 rounded-2xl bg-[var(--text-primary)]/[0.03] border border-[var(--border-subtle)] space-y-2">
+                  <div className="flex items-center justify-between text-xs gap-2 flex-wrap">
+                    <span className="text-[var(--text-secondary)]">On-device browser storage</span>
+                    <span className="font-mono font-semibold text-[var(--text-primary)]">
+                      {storageInfo.usedMb} MB used · {storageInfo.quotaGb} GB available
+                    </span>
+                  </div>
+                  <div className="h-2 rounded-full bg-[var(--border-subtle)] overflow-hidden">
+                    <div
+                      className="h-full bg-cyan rounded-full"
+                      style={{ width: `${Math.max(1, Math.min(100, (storageInfo.usedMb / (storageInfo.quotaGb * 1024)) * 100))}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* Export & Restore */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                <button type="button" onClick={handleExportJson} className="lifeline-btn-primary text-xs justify-center py-2.5">
                   <Download className="w-4 h-4" /> Export JSON
                 </button>
-                <button type="button" onClick={() => importInputRef.current?.click()} className="lifeline-btn-ghost text-xs">
+                <button type="button" onClick={() => importInputRef.current?.click()} className="lifeline-btn-ghost text-xs justify-center py-2.5">
                   <Upload className="w-4 h-4 text-cyan" /> Import JSON
-                </button>
-                <input
-                  ref={importInputRef}
-                  type="file"
-                  accept="application/json,.json"
-                  onChange={handleImportJson}
-                  className="hidden"
-                />
-              </div>
-            </section>
-
-            <section className="lifeline-card p-6 md:p-7 space-y-4">
-              <h3 className="font-hero font-bold text-lg">
-                Session &amp; <span className="font-editorial text-[1.12em]">setup</span>
-              </h3>
-              <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                Replay the welcome setup experience, clear all local data, or sign out of your account.
-              </p>
-              <div className="flex flex-wrap gap-2.5">
-                <button type="button" onClick={() => setAppView('onboarding')} className="lifeline-btn-ghost text-xs">
-                  <Sparkles className="w-4 h-4 text-cyan" /> Replay Onboarding
-                </button>
-                <button type="button" onClick={resetDemoData} className="lifeline-btn-ghost text-xs">
-                  <RotateCcw className="w-4 h-4" /> Clear All Data
                 </button>
                 <button
                   type="button"
-                  onClick={signOut}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold border border-rose/35 text-rose hover:bg-rose/10 transition-colors"
+                  onClick={() => {
+                    const header = 'Date,Title,Category,Start,End,DurationMin,Status\n';
+                    const rows = state.activities
+                      .map((a) =>
+                        [a.date, `"${a.title.replace(/"/g, '""')}"`, a.category, a.startTime, a.endTime, a.durationMin, a.status].join(',')
+                      )
+                      .join('\n');
+                    const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8;' });
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = `lifeline-activities-${new Date().toISOString().slice(0, 10)}.csv`;
+                    link.click();
+                    URL.revokeObjectURL(url);
+                    notify('Exported activities CSV', 'success');
+                  }}
+                  className="lifeline-btn-ghost text-xs justify-center py-2.5"
                 >
-                  <LogOut className="w-4 h-4" /> Sign Out
+                  <Download className="w-4 h-4 text-mint" /> Export CSV
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const blob = new Blob([JSON.stringify(state.memories, null, 2)], { type: 'application/json' });
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = `lifeline-memories-${new Date().toISOString().slice(0, 10)}.json`;
+                    link.click();
+                    URL.revokeObjectURL(url);
+                    notify('Exported personal memories', 'success');
+                  }}
+                  className="lifeline-btn-ghost text-xs justify-center py-2.5"
+                >
+                  <Download className="w-4 h-4 text-cyan" /> Export Memories
                 </button>
               </div>
+              <input
+                ref={importInputRef}
+                type="file"
+                accept="application/json,.json"
+                onChange={handleImportJson}
+                className="hidden"
+              />
             </section>
-            </div>
+
+            {/* Live Record Inventory */}
+            <section className="lifeline-glass p-6 md:p-7 space-y-4">
+              <div>
+                <h3 className="font-hero font-bold text-base">Your stored records</h3>
+                <p className="text-xs text-[var(--text-muted)] mt-0.5">Live counts currently saved in your workspace.</p>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {[
+                  ['Activities', state.activities.length],
+                  ['Subjects', state.subjects.length],
+                  ['Workouts', state.workouts.length],
+                  ['Meals', state.meals.length],
+                  ['Sleep logs', state.sleepLogs.length],
+                  ['Goals', state.goals.length],
+                  ['Journal entries', state.journalEntries.length],
+                  ['Memories', state.memories.length],
+                ].map(([label, count]) => (
+                  <div key={String(label)} className="p-3.5 rounded-2xl bg-[var(--text-primary)]/[0.03] border border-[var(--border-subtle)]">
+                    <div className="text-[11px] text-[var(--text-muted)]">{label}</div>
+                    <div className="font-mono text-xl font-bold mt-1 tabular-nums">{count}</div>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* Sync & Privacy Toggles */}
+            <section className="lifeline-glass p-6 md:p-7 space-y-3">
+              <div>
+                <h3 className="font-hero font-bold text-base">Sync &amp; backup preferences</h3>
+                <p className="text-xs text-[var(--text-muted)] mt-0.5">Choose what LIFELINE syncs with your Neon account.</p>
+              </div>
+              <ToggleRow
+                label="Keep Journal Private (Local Only)"
+                description="Journal entries stay strictly on your device unless you opt in."
+                checked={!state.preferences.consents.aiAccessJournal}
+                onChange={(v) => updateConsent('aiAccessJournal', !v)}
+              />
+              <ToggleRow
+                label="Keep Relationships Private (Local Only)"
+                description="People and moments remain excluded from AI context unless allowed."
+                checked={!state.preferences.consents.aiAccessRelationships}
+                onChange={(v) => updateConsent('aiAccessRelationships', !v)}
+              />
+              <ToggleRow
+                label="Include Activity Logs in Intelligence"
+                description="Allow your daily timeline to improve focus-hour and energy insights."
+                checked={state.preferences.consents.aiAccessActivities}
+                onChange={(v) => updateConsent('aiAccessActivities', v)}
+              />
+            </section>
+          </div>
+        )}
+
+        {/* ── TAB 8: AUTHENTICATION & SESSIONS ── */}
+        {tab === 'account' && (
+          <div className="space-y-5">
+            <section className="lifeline-glass p-6 md:p-7 space-y-5">
+              <div>
+                <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-cyan">Section 3 · Account Control</div>
+                <h3 className="font-hero font-bold text-lg mt-0.5 flex items-center gap-2">
+                  <Shield className="w-4 h-4 text-cyan" />
+                  <span>Authentication &amp; <span className="font-editorial text-[1.12em]">sessions</span></span>
+                </h3>
+                <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                  Update your password, sign out of active devices, or permanently delete your account from Neon Postgres.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                {/* Change Password */}
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (newPass.length < 8) {
+                      notify('New password must be at least 8 characters.', 'warning');
+                      return;
+                    }
+                    const token = localStorage.getItem('lifeline_jwt_v1');
+                    if (!token) {
+                      notify('Please sign in again to change your password.', 'warning');
+                      return;
+                    }
+                    setPassBusy(true);
+                    try {
+                      const res = await fetch('/api/auth/change-password', {
+                        method: 'POST',
+                        headers: {
+                          'Content-Type': 'application/json',
+                          Authorization: `Bearer ${token}`,
+                        },
+                        body: JSON.stringify({ currentPassword: curPass, newPassword: newPass }),
+                      });
+                      const data = (await res.json().catch(() => ({}))) as { error?: string };
+                      if (!res.ok) {
+                        notify(data.error || 'Could not update password.', 'warning');
+                      } else {
+                        setCurPass('');
+                        setNewPass('');
+                        notify('Password updated successfully!', 'success');
+                      }
+                    } catch {
+                      notify('Could not reach backend server.', 'warning');
+                    } finally {
+                      setPassBusy(false);
+                    }
+                  }}
+                  className="p-4 rounded-2xl bg-[var(--text-primary)]/[0.03] border border-[var(--border-subtle)] space-y-3"
+                >
+                  <div className="text-sm font-semibold">Change Password</div>
+                  <input
+                    type="password"
+                    required
+                    value={curPass}
+                    onChange={(e) => setCurPass(e.target.value)}
+                    placeholder="Current password"
+                    className="lifeline-input text-xs"
+                  />
+                  <input
+                    type="password"
+                    required
+                    minLength={8}
+                    value={newPass}
+                    onChange={(e) => setNewPass(e.target.value)}
+                    placeholder="New password (min 8 characters)"
+                    className="lifeline-input text-xs"
+                  />
+                  <button type="submit" disabled={passBusy} className="lifeline-btn-primary text-xs w-full justify-center py-2">
+                    {passBusy ? 'Updating…' : 'Update Password'}
+                  </button>
+                </form>
+
+                {/* Sign Out & Session Controls */}
+                <div className="p-4 rounded-2xl bg-[var(--text-primary)]/[0.03] border border-[var(--border-subtle)] space-y-3 flex flex-col justify-between">
+                  <div className="space-y-1.5">
+                    <div className="text-sm font-semibold">Session Actions</div>
+                    <p className="text-xs text-[var(--text-muted)]">
+                      Signed in as <span className="font-medium text-[var(--text-primary)]">{state.preferences.email || 'Local user'}</span>.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2.5 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const token = localStorage.getItem('lifeline_jwt_v1');
+                        if (token) {
+                          void fetch('/api/auth/devices/revoke-others', {
+                            method: 'POST',
+                            headers: { Authorization: `Bearer ${token}` },
+                          });
+                        }
+                        setOtherSessions([]);
+                        notify('Signed out of all other devices', 'info');
+                      }}
+                      className="lifeline-btn-ghost text-xs flex-1 justify-center py-2.5"
+                    >
+                      Sign Out Others
+                    </button>
+                    <button
+                      type="button"
+                      onClick={signOut}
+                      className="inline-flex flex-1 items-center justify-center gap-2 px-4 py-2.5 rounded-full text-xs font-semibold border border-rose/35 text-rose hover:bg-rose/10 transition-colors"
+                    >
+                      <LogOut className="w-4 h-4" /> Sign Out
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Danger Zone: Delete Account */}
+              <div className="p-5 rounded-2xl border border-rose/35 bg-rose/[0.05] space-y-3">
+                <div>
+                  <div className="text-sm font-bold text-rose">Delete Account Permanently</div>
+                  <p className="text-xs text-[var(--text-muted)] mt-0.5 leading-relaxed">
+                    Removes your account, profile, preferences, active devices, and synced data from Neon Postgres forever. Type <span className="font-mono font-semibold text-rose">DELETE</span> to confirm.
+                  </p>
+                </div>
+                <div className="flex flex-col sm:flex-row gap-2.5">
+                  <input
+                    value={deleteConfirmText}
+                    onChange={(e) => setDeleteConfirmText(e.target.value)}
+                    placeholder='Type "DELETE" to confirm'
+                    className="lifeline-input text-xs sm:max-w-xs"
+                  />
+                  <button
+                    type="button"
+                    disabled={deleteConfirmText.trim().toUpperCase() !== 'DELETE' || deleteBusy}
+                    onClick={async () => {
+                      const token = localStorage.getItem('lifeline_jwt_v1');
+                      setDeleteBusy(true);
+                      try {
+                        if (token) {
+                          const res = await fetch('/api/auth/account', {
+                            method: 'DELETE',
+                            headers: { Authorization: `Bearer ${token}` },
+                          });
+                          if (!res.ok) {
+                            const d = (await res.json().catch(() => ({}))) as { error?: string };
+                            notify(d.error || 'Could not delete account.', 'warning');
+                            setDeleteBusy(false);
+                            return;
+                          }
+                        }
+                        if (typeof indexedDB !== 'undefined') indexedDB.deleteDatabase('lifeline_intelligence_db');
+                        setDeleteConfirmText('');
+                        signOut();
+                        notify('Your account has been permanently deleted.', 'info');
+                      } catch {
+                        notify('Could not reach backend server.', 'warning');
+                      } finally {
+                        setDeleteBusy(false);
+                      }
+                    }}
+                    className="px-5 py-2.5 rounded-full text-xs font-semibold bg-rose text-white disabled:opacity-40 disabled:cursor-not-allowed hover:opacity-90 transition-opacity"
+                  >
+                    {deleteBusy ? 'Deleting…' : 'Delete My Account'}
+                  </button>
+                </div>
+              </div>
+            </section>
           </div>
         )}
       </motion.div>
