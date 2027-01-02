@@ -55,61 +55,122 @@ export function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
     setAppView(target);
   };
 
-  const sendOtp = async () => {
+  const sendOtp = async (isResend = false) => {
     setError(null);
     const check = validateEmailAddress(email, { requireGmail: true });
     if (!check.valid) {
       setError(check.reason ?? 'Please enter a valid @gmail.com address.');
       return;
     }
-    if (mode === 'signup' && name.trim().length < 2) {
-      setError('Please enter your full name.');
-      return;
-    }
     if (password.length < 8) {
       setError('Password must be at least 8 characters.');
       return;
     }
-    if (TURNSTILE_CONFIGURED && !turnstileToken) {
+
+    // ── LOGIN: Strictly verify account & password against Neon Postgres ──
+    if (mode === 'login') {
+      setLoading(true);
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          ok?: boolean;
+          mfaRequired?: boolean;
+          token?: string;
+          error?: string;
+          user?: {
+            email: string;
+            displayName: string;
+            avatarUrl?: string | null;
+            onboardingCompleted?: boolean;
+            preferences?: Record<string, unknown>;
+          };
+        };
+        if (!res.ok || !data.ok) {
+          setError(data.error || 'No account found or incorrect password.');
+          setLoading(false);
+          return;
+        }
+        if (data.mfaRequired) {
+          setMfaCode('');
+          setStep('mfa');
+          setLoading(false);
+          notify('Enter your 6-digit authenticator code', 'info');
+          return;
+        }
+        if (!data.user) {
+          setError('Unexpected server response.');
+          setLoading(false);
+          return;
+        }
+        setLoading(false);
+        completeAuth(data.user.email, data.user.displayName, {
+          token: data.token,
+          onboardingCompleted: Boolean(data.user.onboardingCompleted),
+          avatarUrl: data.user.avatarUrl ?? null,
+          preferences: data.user.preferences,
+        });
+      } catch {
+        setError('Cannot reach the server. Please make sure the backend is running.');
+        setLoading(false);
+      }
+      return;
+    }
+
+    // ── SIGNUP: Hold temporarily on server & send Gmail OTP (NO DB row until verified!) ──
+    if (!isResend && name.trim().length < 2) {
+      setError('Please enter your full name.');
+      return;
+    }
+    if (!isResend && TURNSTILE_CONFIGURED && !turnstileToken) {
       setError('Please complete the Cloudflare Turnstile verification first.');
       return;
     }
 
     setLoading(true);
     try {
-      const res = await fetch('/api/auth/send-otp', {
+      const res = await fetch('/api/auth/signup/start', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, turnstileToken }),
+        body: JSON.stringify({
+          name: name.trim(),
+          email: email.trim().toLowerCase(),
+          password,
+          turnstileToken,
+          isResend,
+        }),
       });
-      if (res.ok) {
-        const data = (await res.json()) as { devPreviewCode?: string; deliveryMode?: string };
-        setDevPreviewCode(data.devPreviewCode ?? null);
-        setExpectedOtp(data.devPreviewCode ?? '');
-        setStep('otp');
-        setCooldown(45);
-        notify('6-digit Gmail OTP sent');
+      const data = (await res.json().catch(() => ({}))) as {
+        devPreviewCode?: string;
+        deliveryMode?: string;
+        error?: string;
+      };
+      if (!res.ok) {
+        setError(data.error || 'Could not start signup.');
         setLoading(false);
         return;
-      } else {
-        const errData = (await res.json().catch(() => ({}))) as { error?: string };
-        if (res.status >= 400 && res.status < 500 && errData.error) {
-          setError(errData.error);
-          setLoading(false);
-          return;
-        }
       }
+      setDevPreviewCode(data.devPreviewCode ?? null);
+      setExpectedOtp(data.devPreviewCode ?? '');
+      setOtpInput('');
+      setStep('otp');
+      setCooldown(45);
+      notify(
+        data.deliveryMode === 'gmail_smtp'
+          ? isResend
+            ? 'New 6-digit verification code sent to your Gmail!'
+            : '6-digit verification code sent to your Gmail!'
+          : 'Dev preview code generated (Gmail SMTP not configured)',
+        data.deliveryMode === 'gmail_smtp' ? 'success' : 'info'
+      );
+      setLoading(false);
     } catch {
-      // Backend server offline — continue in transparent local preview mode
+      setError('Cannot reach the server. Please make sure the backend is running.');
+      setLoading(false);
     }
-
-    const code = generateSixDigitOtp();
-    setExpectedOtp(code);
-    setDevPreviewCode(code);
-    setStep('otp');
-    setCooldown(45);
-    setLoading(false);
-    notify('Dev preview OTP generated (SMTP not configured)', 'info');
   };
 
   const handleVerifyOtp = async (e: React.FormEvent) => {
@@ -121,51 +182,86 @@ export function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
       return;
     }
 
-    let verified = false;
+    setLoading(true);
     try {
-      const res = await fetch('/api/auth/verify-otp', {
+      const res = await fetch('/api/auth/signup/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, code: cleaned }),
+        body: JSON.stringify({ email: email.trim().toLowerCase(), code: cleaned }),
       });
-      if (res.ok) {
-        verified = true;
-      } else if (res.status === 401 || res.status === 400 || res.status === 429) {
-        const d = (await res.json().catch(() => ({}))) as { error?: string };
-        if (expectedOtp && cleaned === expectedOtp) {
-          verified = true;
-        } else {
-          setError(d.error || 'Incorrect verification code.');
-          return;
-        }
+      const data = (await res.json().catch(() => ({}))) as {
+        verified?: boolean;
+        accountCreated?: boolean;
+        error?: string;
+      };
+      if (!res.ok || !data.verified) {
+        setError(data.error || 'Incorrect verification code.');
+        setLoading(false);
+        return;
       }
+      // Account is NOW created in Neon Postgres -> redirect to Login page!
+      setLoading(false);
+      setOtpInput('');
+      setExpectedOtp('');
+      setDevPreviewCode(null);
+      setPassword('');
+      setStep('credentials');
+      notify('Account created & verified! Please sign in.', 'success');
+      setAppView('login');
     } catch {
-      verified = Boolean(expectedOtp) && cleaned === expectedOtp;
+      setError('Cannot reach the server to verify your code. Please try again.');
+      setLoading(false);
     }
-
-    if (!verified) {
-      setError('Incorrect 6-digit OTP code. Please check and try again.');
-      return;
-    }
-
-    if (mode === 'login' && state.preferences.security.mfaEnabled) {
-      setStep('mfa');
-      return;
-    }
-
-    completeAuth(email, mode === 'signup' ? name : undefined, mode === 'signup');
   };
 
-  const handleVerifyMfa = (e: React.FormEvent) => {
+  const handleVerifyMfa = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     const cleaned = mfaCode.trim().toUpperCase();
-    const isRecovery = state.preferences.security.recoveryCodes.includes(cleaned);
-    if (!/^\d{6}$/.test(cleaned) && !isRecovery) {
+    if (!/^\d{6}$/.test(cleaned) && cleaned.length < 6) {
       setError('Enter a valid 6-digit authenticator code or one of your recovery codes.');
       return;
     }
-    completeAuth(email);
+
+    setLoading(true);
+    try {
+      const res = await fetch('/api/auth/login/mfa', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim().toLowerCase(), password, code: cleaned }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        token?: string;
+        recoveryCodeUsed?: boolean;
+        error?: string;
+        user?: {
+          email: string;
+          displayName: string;
+          avatarUrl?: string | null;
+          onboardingCompleted?: boolean;
+          preferences?: Record<string, unknown>;
+        };
+      };
+      if (!res.ok || !data.ok || !data.user) {
+        setError(data.error || 'Invalid authenticator or recovery code.');
+        setLoading(false);
+        return;
+      }
+      setLoading(false);
+      if (data.recoveryCodeUsed) {
+        notify('Signed in with recovery code (now consumed)', 'info');
+      }
+      completeAuth(data.user.email, data.user.displayName, {
+        token: data.token,
+        onboardingCompleted: Boolean(data.user.onboardingCompleted),
+        avatarUrl: data.user.avatarUrl ?? null,
+        preferences: data.user.preferences,
+      });
+    } catch {
+      setError('Cannot reach the server to verify MFA. Please try again.');
+      setLoading(false);
+    }
   };
 
   const renderFormContent = (panelMode: 'login' | 'signup') => {
@@ -344,11 +440,11 @@ export function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
                   </button>
                   <button
                     type="button"
-                    disabled={cooldown > 0}
-                    onClick={() => void sendOtp()}
+                    disabled={cooldown > 0 || loading}
+                    onClick={() => void sendOtp(true)}
                     className="text-cyan disabled:opacity-40"
                   >
-                    {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend code'}
+                    {loading ? 'Sending…' : cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend code'}
                   </button>
                 </div>
               </motion.form>
