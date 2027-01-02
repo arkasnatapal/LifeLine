@@ -36,6 +36,9 @@ lerna-debug.log*
 .eslintcache
 tmp/
 temp/
+__pycache__/
+*.py[cod]
+.venv/
 
 # Local uploads / voice recordings / exports
 uploads/
