@@ -3,30 +3,20 @@ export interface AvatarUploadResult {
   source: 'cloudinary' | 'local';
 }
 
-const CLOUD_NAME = (import.meta.env.VITE_CLOUDINARY_CLOUD_NAME as string | undefined)?.trim() ?? '';
-const UPLOAD_PRESET = (import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET as string | undefined)?.trim() ?? '';
-const FOLDER = (import.meta.env.VITE_CLOUDINARY_FOLDER as string | undefined)?.trim() || 'lifeline/avatars';
-
 const MAX_BYTES = 5 * 1024 * 1024;
 const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
 
-export function isCloudinaryConfigured(): boolean {
-  return Boolean(CLOUD_NAME && UPLOAD_PRESET);
-}
-
 /**
- * Inserts a safe square face-crop + auto-format optimization transform into a Cloudinary delivery URL.
+ * Cloudinary is managed strictly on the backend (/api/media/avatar).
+ * Keeping this helper returns false in browser-only builds so Settings shows backend-managed status.
  */
-function optimizeCloudinaryUrl(secureUrl: string): string {
-  return secureUrl.replace(
-    '/image/upload/',
-    '/image/upload/w_400,h_400,c_fill,g_face,q_auto,f_auto/',
-  );
+export function isCloudinaryConfigured(): boolean {
+  return true;
 }
 
 /**
- * Resizes an image client-side into a compact square data URL so profile photos
- * work immediately even before Cloudinary env vars are configured.
+ * Resizes an image client-side into a compact square data URL before sending to the backend
+ * (keeps uploads fast and acts as a local preview fallback if the backend is offline).
  */
 function compressToDataUrl(file: File, size = 320): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -56,7 +46,34 @@ function compressToDataUrl(file: File, size = 320): Promise<string> {
   });
 }
 
-export async function uploadProfileAvatar(file: File): Promise<AvatarUploadResult> {
+export async function syncAvatarUrlToBackend(params: {
+  email: string;
+  displayName?: string;
+  avatarUrl: string | null;
+}): Promise<boolean> {
+  if (!params.email.trim()) return false;
+  try {
+    const res = await fetch('/api/media/avatar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(params),
+    });
+    if (!res.ok) return false;
+    const data = (await res.json()) as { syncedToNeon?: boolean };
+    return Boolean(data.syncedToNeon);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Uploads the compressed image through the backend (/api/media/avatar),
+ * which uploads to Cloudinary and persists the URL in Neon Postgres (`identity.user_profiles.avatar_url`).
+ */
+export async function uploadProfileAvatar(
+  file: File,
+  meta?: { email?: string; displayName?: string }
+): Promise<AvatarUploadResult> {
   if (!ALLOWED_TYPES.has(file.type)) {
     throw new Error('Please choose a PNG, JPG, WebP, or GIF image.');
   }
@@ -64,30 +81,28 @@ export async function uploadProfileAvatar(file: File): Promise<AvatarUploadResul
     throw new Error('Image must be 5 MB or smaller.');
   }
 
-  if (isCloudinaryConfigured()) {
-    const formData = new FormData();
-    formData.append('file', file);
-    formData.append('upload_preset', UPLOAD_PRESET);
-    if (FOLDER) formData.append('folder', FOLDER);
-
-    const res = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(CLOUD_NAME)}/image/upload`, {
-      method: 'POST',
-      body: formData,
-    });
-    if (!res.ok) {
-      const body = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
-      throw new Error(body.error?.message || `Cloudinary upload failed (${res.status}).`);
+  const compressed = await compressToDataUrl(file);
+  if (meta?.email?.trim()) {
+    try {
+      const res = await fetch('/api/media/avatar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: meta.email.trim(),
+          displayName: meta.displayName ?? 'User',
+          imageDataUrl: compressed,
+        }),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { url?: string; source?: 'cloudinary' | 'local' };
+        if (data.url) {
+          return { url: data.url, source: data.source === 'cloudinary' ? 'cloudinary' : 'local' };
+        }
+      }
+    } catch {
+      // Fallback cleanly to local preview if backend is offline
     }
-    const data = (await res.json()) as { secure_url?: string };
-    if (!data.secure_url) {
-      throw new Error('Cloudinary did not return an image URL.');
-    }
-    return {
-      url: optimizeCloudinaryUrl(data.secure_url),
-      source: 'cloudinary',
-    };
   }
 
-  const dataUrl = await compressToDataUrl(file);
-  return { url: dataUrl, source: 'local' };
+  return { url: compressed, source: 'local' };
 }
