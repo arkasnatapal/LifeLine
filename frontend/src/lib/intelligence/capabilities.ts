@@ -1,11 +1,13 @@
 import type { DeviceCapabilities } from '@/lib/intelligence/types';
 
-interface NavigatorWithGpu extends Navigator {
-  gpu?: {
-    requestAdapter?: () => Promise<{ name?: string; info?: { description?: string; device?: string } } | null>;
-  };
+type GpuLike = {
+  requestAdapter?: () => Promise<{ name?: string; info?: { description?: string; device?: string } } | null>;
+};
+
+type NavigatorWithGpu = Omit<Navigator, 'gpu'> & {
+  gpu?: GpuLike;
   deviceMemory?: number;
-}
+};
 
 /**
  * Probes real browser/device capabilities to assign LIFELINE's honest intelligence tier:
