@@ -4,13 +4,17 @@ import { env } from '../config/env.js';
 const { Pool } = pg;
 
 const connectionString = env.DATABASE_POOL_URL || env.DATABASE_URL;
+const needsSsl = Boolean(
+  connectionString && (connectionString.includes('neon.tech') || connectionString.includes('sslmode=require'))
+);
 
 export const pool = connectionString
   ? new Pool({
       connectionString,
       max: env.DATABASE_POOL_MAX,
       idleTimeoutMillis: 30_000,
-      connectionTimeoutMillis: 5_000,
+      connectionTimeoutMillis: 10_000,
+      ...(needsSsl ? { ssl: { rejectUnauthorized: true } } : {}),
     })
   : null;
 
