@@ -1,7 +1,24 @@
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
-import { pool } from './pool.js';
+import pg from 'pg';
+import { env } from '../config/env.js';
+
+const { Pool } = pg;
+
+// Neon best practice: run DDL migrations over the unpooled direct connection when available.
+const migrationUrl = env.DATABASE_URL_UNPOOLED || env.DATABASE_URL || env.DATABASE_POOL_URL;
+const needsSsl = Boolean(
+  migrationUrl && (migrationUrl.includes('neon.tech') || migrationUrl.includes('sslmode=require'))
+);
+const pool = migrationUrl
+  ? new Pool({
+      connectionString: migrationUrl,
+      max: 2,
+      connectionTimeoutMillis: 15_000,
+      ...(needsSsl ? { ssl: { rejectUnauthorized: true } } : {}),
+    })
+  : null;
 
 const MIGRATION_FILES = [
   'database/schemas/000_extensions_and_schemas.sql',
@@ -9,6 +26,7 @@ const MIGRATION_FILES = [
   'database/migrations/002_academics_fitness_nutrition_health.sql',
   'database/migrations/003_journal_relationships_planning.sql',
   'database/migrations/004_intelligence_voice_integrations_audit.sql',
+  'database/migrations/005_hybrid_intelligence.sql',
   'database/indexes/001_performance_indexes.sql',
   'database/policies/001_row_level_security.sql',
   'database/functions/001_utility_and_outbox_functions.sql',
