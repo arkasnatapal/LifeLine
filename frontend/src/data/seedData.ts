@@ -3,6 +3,78 @@ import { todayISO } from '@/lib/utils';
 
 const today = todayISO();
 
+/**
+ * Clean production starting state — zero dummy data.
+ * Every new user starts with an empty personal workspace.
+ */
+export const INITIAL_EMPTY_STATE: LifelineState = {
+  isDemoData: false,
+  preferences: {
+    displayName: 'You',
+    email: '',
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+    theme: 'dark',
+    accentPalette: 'cyan',
+    reducedMotion: false,
+    aiTone: 'calm_supportive',
+    aiEngine: 'local_brain',
+    webllmModel: 'Llama-3.2-1B-Instruct-q4f16_1-MLC',
+    ollamaUrl: 'http://localhost:11434',
+    aiOrbVisible: true,
+    aiOrbStyle: 'classic',
+    aiOrbPosition: 'bottom-right',
+    aiOrbSize: 'md',
+    aiOrbConnectPopup: true,
+    dailyWaterTargetMl: 2500,
+    dailyCalorieTarget: 2200,
+    dailyProteinTargetG: 100,
+    dailyStudyTargetMin: 180,
+    primaryFocus: 'Build consistent daily habits',
+    security: {
+      mfaEnabled: false,
+      mfaSecret: null,
+      recoveryCodes: [],
+      lastSignedInAt: null,
+    },
+    consents: {
+      aiAccessActivities: true,
+      aiAccessAcademics: true,
+      aiAccessFitness: true,
+      aiAccessNutrition: true,
+      aiAccessHealth: true,
+      aiAccessJournal: false,
+      aiAccessRelationships: false,
+    },
+  },
+  voice: {
+    voiceOutputEnabled: false,
+    autoSpeakResponses: false,
+    speakNotifications: false,
+    speakBrainUpdates: false,
+    voiceInputEnabled: true,
+    retainRawAudio: false,
+    speakingRate: 1.0,
+    preferredLanguage: 'en-US',
+    selectedVoice: 'aria',
+  },
+  activities: [],
+  subjects: [],
+  studySessions: [],
+  workouts: [],
+  meals: [],
+  hydrationMl: 0,
+  sleepLogs: [],
+  checkIns: [],
+  journalEntries: [],
+  people: [],
+  interactions: [],
+  goals: [],
+  tasks: [],
+  memories: [],
+  messages: [],
+  weeklyTrends: [],
+};
+
 export const INITIAL_DEMO_STATE: LifelineState = {
   isDemoData: true,
   preferences: {
