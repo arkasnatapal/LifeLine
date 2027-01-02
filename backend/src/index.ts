@@ -17,7 +17,23 @@ import {
 } from './infrastructure/auth/security.js';
 
 const app = express();
-app.use(cors({ origin: env.APP_URL, credentials: true }));
+const allowedOrigins = new Set(
+  [
+    ...env.APP_URL.split(',').map((s) => s.trim().replace(/\/+$/, '')),
+    'https://lifeline-syp6.onrender.com',
+  ].filter(Boolean)
+);
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.has(origin.replace(/\/+$/, ''))) {
+        return callback(null, true);
+      }
+      return callback(null, false);
+    },
+    credentials: true,
+  })
+);
 app.use(express.json({ limit: '1mb' }));
 
 // Short-lived in-memory OTP store (for pending signups, NO DB row is created until OTP is verified!)
