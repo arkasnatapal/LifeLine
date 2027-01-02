@@ -182,13 +182,16 @@ export function OnboardingPage() {
   const art: Art = { name, focus, orbit: spaces.length, tone, levels: [(study - 1) / 7, (water - 1500) / 3000, (protein - 40) / 140, (kcal - 1400) / 2000] };
   const finish = () =>
     completeOnboarding({
-          displayName: name.trim() || p.displayName,
-          primaryFocus: FOCUS[focus],
-          dailyStudyTargetMin: study * 60,
-          dailyWaterTargetMl: water,
-          dailyProteinTargetG: protein,
-          dailyCalorieTarget: kcal,
-          aiTone: VOICES[tone][0],
+      displayName: name.trim() || p.displayName,
+      primaryFocus: FOCUS[focus],
+      dailyStudyTargetMin: study * 60,
+      dailyWaterTargetMl: water,
+      dailyProteinTargetG: protein,
+      dailyCalorieTarget: kcal,
+      aiTone: VOICES[tone][0],
+      accentPalette: p.accentPalette ?? 'cyan',
+      theme: p.theme,
+      onboardingCompleted: true,
     });
   const next = () => {
     if (step < LAST) setStep(step + 1);
@@ -298,6 +301,10 @@ export function OnboardingPage() {
                   className={`h-7 w-7 rounded-full ${(p.accentPalette ?? 'cyan') === id ? 'ring-2 ring-white ring-offset-2 ring-offset-black' : ''}`} style={{ background: colour }} />
               ))}
             </div>
+            <p className="max-w-md rounded-2xl border border-[rgb(var(--accent-cyan)/0.3)] bg-[rgb(var(--accent-cyan)/0.08)] px-4 py-3 text-xs leading-relaxed text-white/85">
+              <strong className="text-[rgb(var(--accent-cyan))]">7-Day Calibration Tip:</strong> Log your day for{' '}
+              <strong>7 continuous days</strong> (sleep, study, meals, mood &amp; energy) so LIFELINE can accurately recognize your personal rhythm and peak focus hours.
+            </p>
           </>
         )}
 
