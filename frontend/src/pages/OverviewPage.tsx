@@ -1,3 +1,4 @@
+import { useMemo, useState } from 'react';
 import {
   ArrowUpRight,
   CheckCircle2,
@@ -6,9 +7,12 @@ import {
   Moon,
   Plus,
   Sparkles,
+  ThumbsDown,
+  ThumbsUp,
 } from 'lucide-react';
 import { useLifeline } from '@/store/LifelineContext';
 import { computeDailyPulse } from '@/lib/analytics';
+import { recordInsightFeedback, runLocalBrain } from '@/lib/localBrain';
 import { formatInTimezone, getHourInTimezone, getLocale, getTranslations } from '@/lib/i18n';
 import { CATEGORY_META, formatMinutes } from '@/lib/utils';
 import { LifePulseRing } from '@/components/LifePulseRing';
@@ -25,6 +29,13 @@ export function OverviewPage() {
   } = useLifeline();
 
   const pulse = computeDailyPulse(state);
+  const [brainRev, setBrainRev] = useState(0);
+  const brain = useMemo(() => runLocalBrain(state), [state, brainRev]);
+  const topInsight = brain.topInsight;
+  const handleBrainFeedback = (verdict: 'helpful' | 'dismissed') => {
+    recordInsightFeedback(topInsight.id, topInsight.category, verdict);
+    setBrainRev((r) => r + 1);
+  };
   const t = getTranslations(state.preferences.language);
   const locale = getLocale(state.preferences.language);
   const now = new Date();
@@ -93,40 +104,79 @@ export function OverviewPage() {
           </div>
         </section>
 
-        {/* E. AI Observation (5 cols) */}
+        {/* E. Local Self-Learning AI Observation (5 cols) */}
         <section className="lg:col-span-5 lifeline-card p-6 md:p-7 flex flex-col justify-between relative overflow-hidden">
           <div className="absolute -top-14 -right-14 w-44 h-44 rounded-full bg-cyan/15 blur-3xl pointer-events-none" />
           <div>
-            <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center justify-between gap-2 mb-3">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-cyan" />
                 <span className="text-[11px] font-mono uppercase tracking-[0.16em] text-cyan">
-                  AI Observation
+                  Local Brain
                 </span>
               </div>
-              <span className="text-[10px] font-mono text-[var(--text-muted)] px-2 py-0.5 rounded-full bg-white/[0.04] border border-[var(--border-subtle)]">
-                Recorded signals
+              <span className="text-[10px] font-mono text-[var(--text-muted)] px-2 py-0.5 rounded-full bg-white/[0.04] border border-[var(--border-subtle)] whitespace-nowrap">
+                {brain.samplesUsed}d · on-device
               </span>
             </div>
 
-            <p className="text-sm leading-relaxed text-[var(--text-primary)]">
-              You’ve completed <span className="font-semibold text-cyan">{pulse.completedActivities}</span> scheduled blocks
-              {pulse.sleepMinutes ? ` after ${formatMinutes(pulse.sleepMinutes)} of sleep` : ''}. Your Verilog FSM session is active—consider keeping tonight lighter after your workout so recovery stays steady.
+            <div className="text-sm font-semibold text-[var(--text-primary)] mb-1">
+              {topInsight.title}
+            </div>
+            <p className="text-xs sm:text-sm leading-relaxed text-[var(--text-secondary)]">
+              {topInsight.message}
             </p>
+
+            <div className="flex flex-wrap items-center gap-2 mt-3">
+              <span className="text-[10px] font-mono text-[var(--text-muted)] px-2 py-0.5 rounded-full bg-white/[0.04] border border-[var(--border-subtle)]">
+                {topInsight.evidence}
+              </span>
+              {brain.predictedEnergy !== null && (
+                <span className="text-[10px] font-mono text-mint px-2 py-0.5 rounded-full bg-white/[0.04] border border-[var(--border-subtle)]">
+                  Est. Energy {brain.predictedEnergy}/10
+                </span>
+              )}
+              <span className="text-[10px] font-mono text-[var(--text-muted)] px-2 py-0.5 rounded-full bg-white/[0.04] border border-[var(--border-subtle)]">
+                Fatigue {brain.burnoutRisk}%
+              </span>
+            </div>
           </div>
-          <div className="flex items-center justify-between mt-5 pt-4 border-t border-[var(--border-subtle)]">
-            <button
-              onClick={() => setActiveRoute('companion')}
-              className="text-xs font-semibold text-cyan inline-flex items-center gap-1 hover:underline"
-            >
-              Continue in AI Companion <ArrowUpRight className="w-3.5 h-3.5" />
-            </button>
-            <button
-              onClick={() => setActiveRoute('analytics')}
-              className="text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
-            >
-              See trends
-            </button>
+          <div className="flex items-center justify-between gap-2 mt-5 pt-4 border-t border-[var(--border-subtle)]">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => handleBrainFeedback('helpful')}
+                title="Helpful — show more like this"
+                aria-label="Helpful"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium border border-[var(--border-subtle)] bg-white/[0.03] text-[var(--text-secondary)] hover:text-cyan hover:border-cyan/40 transition-colors"
+              >
+                <ThumbsUp className="w-3 h-3" /> Helpful
+              </button>
+              <button
+                type="button"
+                onClick={() => handleBrainFeedback('dismissed')}
+                title="Dismiss — learn to show less of this"
+                aria-label="Dismiss"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium border border-[var(--border-subtle)] bg-white/[0.03] text-[var(--text-secondary)] hover:text-amber hover:border-amber/40 transition-colors"
+              >
+                <ThumbsDown className="w-3 h-3" /> Less
+              </button>
+            </div>
+            <div className="flex items-center gap-3 shrink-0">
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new Event('lifeline:show-brain-popup'))}
+                className="text-xs text-[var(--text-muted)] hover:text-cyan transition-colors"
+              >
+                Show popup
+              </button>
+              <button
+                onClick={() => setActiveRoute('companion')}
+                className="text-xs font-semibold text-cyan inline-flex items-center gap-1 hover:underline shrink-0"
+              >
+                Companion <ArrowUpRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
         </section>
 

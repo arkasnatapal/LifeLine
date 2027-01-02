@@ -46,6 +46,7 @@ import { isCloudinaryConfigured, uploadProfileAvatar } from '@/lib/cloudinary';
 import { getTranslations } from '@/lib/i18n';
 import { VOICE_PROFILES } from '@/lib/voices';
 import { VoiceAvatarSvg } from '@/components/VoiceAvatarSvg';
+import { AI_ORB_POSITIONS, AI_ORB_SIZES, AI_ORB_STYLES, AiOrbPreview } from '@/components/AiOrb';
 import { PageHero } from '@/components/VibeHero';
 import '@/components/settings.css';
 
@@ -811,12 +812,6 @@ export function SettingsPage() {
                   checked={state.preferences.reducedMotion}
                   onChange={(v) => updatePreferences({ reducedMotion: v })}
                 />
-                <ToggleRow
-                  label="Floating AI Orb"
-                  description="Show quick-access companion orb in the corner."
-                  checked={state.preferences.aiOrbVisible}
-                  onChange={(v) => updatePreferences({ aiOrbVisible: v })}
-                />
               </div>
 
               <button
@@ -1231,6 +1226,167 @@ export function SettingsPage() {
                 })}
               </div>
             </section>
+
+            {/* Floating AI Orb & Popup Connection */}
+            <section className="lifeline-glass p-6 md:p-7 space-y-5">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h3 className="font-hero font-extrabold text-lg">
+                    Floating <span className="font-editorial text-[1.12em]">AI orb</span>
+                  </h3>
+                  <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                    Customize the orb style, screen corner, size, and connect live Brain Pulse popups to spring straight out of it.
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <ToggleRow
+                  label="Show Floating AI Orb"
+                  description="Display the quick-access companion orb across the app."
+                  checked={state.preferences.aiOrbVisible}
+                  onChange={(v) => updatePreferences({ aiOrbVisible: v })}
+                />
+                <ToggleRow
+                  label="Connect Popup to AI Orb"
+                  description="Anchor Brain Pulse updates to the orb corner so they animate right out of it."
+                  checked={state.preferences.aiOrbConnectPopup ?? true}
+                  onChange={(v) => updatePreferences({ aiOrbConnectPopup: v })}
+                />
+              </div>
+
+              {state.preferences.aiOrbVisible && (
+                <div className="space-y-5 pt-2 border-t border-[var(--border-subtle)]">
+                  {/* Style Picker */}
+                  <div className="space-y-2.5">
+                    <div className="text-xs font-semibold text-[var(--text-primary)]">Orb Style</div>
+                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                      {AI_ORB_STYLES.map((orb) => {
+                        const active = (state.preferences.aiOrbStyle ?? 'classic') === orb.id;
+                        return (
+                          <button
+                            key={orb.id}
+                            type="button"
+                            onClick={() => updatePreferences({ aiOrbStyle: orb.id })}
+                            className={`flex flex-col items-center justify-center gap-2 p-3 rounded-2xl border transition-all overflow-hidden ${
+                              active
+                                ? 'border-cyan/60 bg-cyan/[0.12] shadow-[0_0_20px_-6px_rgb(var(--accent-cyan)/0.45)]'
+                                : 'border-[var(--border-subtle)] bg-white/[0.03] hover:border-[var(--border-strong)]'
+                            }`}
+                          >
+                            <div className="h-12 w-full flex items-center justify-center pointer-events-none">
+                              <AiOrbPreview style={orb.id} reducedMotion={state.preferences.reducedMotion} />
+                            </div>
+                            <div className="text-center leading-tight">
+                              <div className={`text-xs font-semibold ${active ? 'text-cyan' : 'text-[var(--text-primary)]'}`}>
+                                {orb.label}
+                              </div>
+                              <div className="text-[10px] text-[var(--text-muted)] mt-0.5">
+                                {orb.desc}
+                              </div>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Placement & Size */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <div className="text-xs font-semibold text-[var(--text-primary)]">Placement</div>
+                      {(() => {
+                        const layoutStyle = state.preferences.layoutStyle ?? 'sidebar';
+                        const leftLocked = layoutStyle === 'sidebar' || layoutStyle === 'rail';
+                        const effectivePos = leftLocked && (state.preferences.aiOrbPosition === 'bottom-left' || state.preferences.aiOrbPosition === 'top-left')
+                          ? state.preferences.aiOrbPosition === 'top-left'
+                            ? 'top-right'
+                            : 'bottom-right'
+                          : (state.preferences.aiOrbPosition ?? 'bottom-right');
+                        return (
+                          <>
+                            <div className="grid grid-cols-2 gap-2">
+                              {AI_ORB_POSITIONS.map((pos) => {
+                                const isLeft = pos.id === 'bottom-left' || pos.id === 'top-left';
+                                const disabled = leftLocked && isLeft;
+                                const active = effectivePos === pos.id;
+                                const dotClass =
+                                  pos.id === 'bottom-right'
+                                    ? 'bottom-1.5 right-1.5'
+                                    : pos.id === 'bottom-left'
+                                      ? 'bottom-1.5 left-1.5'
+                                      : pos.id === 'top-right'
+                                        ? 'top-1.5 right-1.5'
+                                        : 'top-1.5 left-1.5';
+                                return (
+                                  <button
+                                    key={pos.id}
+                                    type="button"
+                                    disabled={disabled}
+                                    onClick={() => updatePreferences({ aiOrbPosition: pos.id })}
+                                    className={`flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-all ${
+                                      disabled
+                                        ? 'opacity-40 cursor-not-allowed border-[var(--border-subtle)] bg-white/[0.015] text-[var(--text-muted)]'
+                                        : active
+                                          ? 'border-cyan/60 bg-cyan/[0.12] text-cyan'
+                                          : 'border-[var(--border-subtle)] bg-white/[0.03] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+                                    }`}
+                                  >
+                                    <span className="relative h-7 w-10 rounded-md border border-[var(--border-strong)] bg-black/20 shrink-0">
+                                      <span
+                                        className={`absolute h-2 w-2 rounded-full ${dotClass} ${
+                                          active ? 'bg-cyan shadow-[0_0_8px_rgb(var(--accent-cyan))]' : 'bg-[var(--text-muted)]'
+                                        }`}
+                                      />
+                                    </span>
+                                    <span className="text-xs font-medium">{pos.label}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            {leftLocked && (
+                              <p className="text-[11px] text-[var(--text-muted)] leading-snug pt-0.5">
+                                Left placements are locked while <span className="text-[var(--text-primary)] font-medium">{layoutStyle === 'rail' ? 'Compact Rail' : 'Classic Sidebar'}</span> is active. Switch Layout Architecture to <span className="text-cyan">Dock</span> or <span className="text-cyan">Top Bar</span> above in Personalization to use them.
+                              </p>
+                            )}
+                          </>
+                        );
+                      })()}
+                    </div>
+
+                    <div className="space-y-2">
+                      <div className="text-xs font-semibold text-[var(--text-primary)]">Orb Size</div>
+                      <div className="grid grid-cols-3 gap-2">
+                        {AI_ORB_SIZES.map((sz) => {
+                          const active = (state.preferences.aiOrbSize ?? 'md') === sz.id;
+                          return (
+                            <button
+                              key={sz.id}
+                              type="button"
+                              onClick={() => updatePreferences({ aiOrbSize: sz.id })}
+                              className={`py-3 px-2 rounded-xl border text-xs font-semibold transition-all ${
+                                active
+                                  ? 'border-cyan/60 bg-cyan/[0.12] text-cyan'
+                                  : 'border-[var(--border-subtle)] bg-white/[0.03] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+                              }`}
+                            >
+                              {sz.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => window.dispatchEvent(new Event('lifeline:show-brain-popup'))}
+                        className="w-full lifeline-btn-ghost text-xs py-2 mt-1"
+                      >
+                        Preview Connected Popup
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </section>
           </div>
         )}
 
@@ -1545,6 +1701,18 @@ export function SettingsPage() {
                 description="Optional spoken reminders when the app is open."
                 checked={state.voice.speakNotifications}
                 onChange={(v) => updateVoice({ speakNotifications: v })}
+              />
+              <ToggleRow
+                label="Speak Live Life Updates"
+                description="Let the Brain Pulse popup read its message aloud whenever it appears."
+                checked={Boolean(state.voice.speakBrainUpdates)}
+                onChange={(v) =>
+                  updateVoice(
+                    v
+                      ? { speakBrainUpdates: true, voiceOutputEnabled: true }
+                      : { speakBrainUpdates: false }
+                  )
+                }
               />
               <ToggleRow
                 label="Retain Raw Audio Recordings"

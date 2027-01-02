@@ -216,6 +216,7 @@ export interface VoicePreferences {
   voiceOutputEnabled: boolean;      // MUST default OFF
   autoSpeakResponses: boolean;      // MUST default OFF
   speakNotifications: boolean;      // MUST default OFF
+  speakBrainUpdates?: boolean;      // Speak BrainPulsePopup aloud when it appears
   voiceInputEnabled: boolean;
   retainRawAudio: boolean;          // MUST default OFF
   speakingRate: number;             // 0.7 - 1.5
@@ -237,6 +238,9 @@ export type CornerStyle = 'rounded' | 'sharp' | 'pill';
 export type AtmosphereStyle = 'aurora' | 'grid' | 'dots' | 'stars' | 'mesh' | 'waves' | 'pure';
 export type BlurIntensity = 'low' | 'medium' | 'high';
 export type FontPair = 'editorial' | 'modern' | 'mono';
+export type AiOrbStyle = 'classic' | 'companion' | 'core' | 'pill' | 'minimal';
+export type AiOrbPosition = 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left';
+export type AiOrbSize = 'sm' | 'md' | 'lg';
 
 export interface UserPreferences {
   displayName: string;
@@ -267,6 +271,10 @@ export interface UserPreferences {
   reducedMotion: boolean;
   aiTone: 'calm_supportive' | 'concise_direct' | 'analytical' | 'warm_conversational';
   aiOrbVisible: boolean;
+  aiOrbStyle?: AiOrbStyle;
+  aiOrbPosition?: AiOrbPosition;
+  aiOrbSize?: AiOrbSize;
+  aiOrbConnectPopup?: boolean;
   dailyWaterTargetMl: number;
   dailyCalorieTarget: number;
   dailyProteinTargetG: number;

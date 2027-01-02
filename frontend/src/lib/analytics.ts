@@ -1,5 +1,6 @@
 import type { LifelineState } from '@/types/lifeline';
 import { todayISO } from '@/lib/utils';
+import { runLocalBrain } from '@/lib/localBrain';
 
 export interface DailyPulseMetrics {
   alignmentScore: number;      // 0-100, derived strictly from recorded info (NOT human worth)
@@ -84,16 +85,24 @@ export function computeDailyPulse(state: LifelineState): DailyPulseMetrics {
 export function buildLocalAiReply(userInput: string, state: LifelineState): { reply: string; contextUsed: string[] } {
   const lower = userInput.toLowerCase();
   const pulse = computeDailyPulse(state);
-  const contextUsed: string[] = [];
+  const brain = runLocalBrain(state);
+  const contextUsed: string[] = ['local-brain'];
 
   if (state.preferences.consents.aiAccessActivities) contextUsed.push('activities');
   if (state.preferences.consents.aiAccessHealth) contextUsed.push('health');
   if (state.preferences.consents.aiAccessAcademics) contextUsed.push('academics');
 
+  const forecastLine =
+    brain.predictedEnergy !== null && brain.predictedMood !== null
+      ? `My on-device model (trained on ${brain.samplesUsed} days, epoch #${brain.epochsTrained}) estimates your energy at ~${brain.predictedEnergy}/10 and mood at ~${brain.predictedMood}/10 based on recent sleep, study, workout, and gaming habits.`
+      : '';
+
   if (lower.includes('gam') || lower.includes('wast') || lower.includes('distract')) {
+    const corr = brain.correlations.find((c) => c.key === 'gaming_study');
+    const corrNote = corr ? ` In your logs, ${corr.label} has correlation r = ${corr.r > 0 ? '+' : ''}${corr.r}.` : '';
+    const peakNote = brain.peakFocusWindow ? ` Your strongest focus window looks like ${brain.peakFocusWindow}.` : '';
     return {
-      reply:
-        "That's completely okay. Let's look at what happened rather than judging the day. You still have time left to make tonight gentle and useful — would you like to keep just one priority (for example, a focused 30-minute block on Verilog) and move the rest to tomorrow?",
+      reply: `That's completely okay. Let's look at what happened rather than judging the day.${corrNote}${peakNote} Would you like to keep just one low-friction 30-minute block and move the rest to tomorrow?`,
       contextUsed,
     };
   }
@@ -103,37 +112,42 @@ export function buildLocalAiReply(userInput: string, state: LifelineState): { re
       ? `You logged ${(pulse.sleepMinutes / 60).toFixed(1)} hours of sleep.`
       : 'There is no sleep entry logged yet today.';
     return {
-      reply: `Some days are heavier than others, and you don't need to fix everything at once. ${sleepNote} What's one small, low-friction thing — even 15 minutes or a glass of water and a walk — that would make today feel a little lighter?`,
+      reply: `Some days are heavier than others, and you don't need to fix everything at once. ${sleepNote} Your current fatigue/burnout risk signal is ${brain.burnoutRisk}%. ${forecastLine} What's one tiny 15-minute step — or a glass of water and a short walk — that would feel lighter right now?`,
       contextUsed,
     };
   }
 
-  if (lower.includes('week') || lower.includes('productiv') || lower.includes('report') || lower.includes('progress')) {
+  if (lower.includes('week') || lower.includes('productiv') || lower.includes('report') || lower.includes('progress') || lower.includes('trend') || lower.includes('learn')) {
     const validSleepDays = state.weeklyTrends.filter((d) => d.sleepHours !== null);
     const avgSleep =
       validSleepDays.length > 0
         ? (validSleepDays.reduce((a, b) => a + (b.sleepHours ?? 0), 0) / validSleepDays.length).toFixed(1)
         : '—';
-    const missingNutrition = state.weeklyTrends.filter((d) => d.calories === null).length;
     const totalStudy = state.weeklyTrends.reduce((a, b) => a + (b.studyHours ?? 0), 0).toFixed(1);
+    const topCorr = brain.correlations[0];
+    const corrNote = topCorr ? ` Strongest learned pattern: ${topCorr.label} (r = ${topCorr.r > 0 ? '+' : ''}${topCorr.r}) — ${topCorr.summary}` : '';
+    const subjectNote = brain.weakestSubject
+      ? ` ${brain.weakestSubject.name} is at ${brain.weakestSubject.pct}% of its weekly target.`
+      : '';
     return {
-      reply: `Looking strictly at recorded logs: you logged ${totalStudy}h of study across the week with an average sleep duration of ${avgSleep}h across ${validSleepDays.length} recorded nights. ${missingNutrition > 0 ? `Note: ${missingNutrition} day(s) of nutrition data are missing, which is excluded rather than treated as zero.` : ''} Digital VLSI & Verilog has the strongest momentum, while Computer Architecture could use a lighter catch-up session.`,
+      reply: `Based purely on your local logs (no cloud AI): ${totalStudy}h study across the week, ${avgSleep}h avg sleep (${validSleepDays.length} recorded nights), burnout risk ${brain.burnoutRisk}%.${corrNote}${subjectNote} ${forecastLine}`,
       contextUsed,
     };
   }
 
   if (lower.includes('study') || lower.includes('exam') || lower.includes('subject') || lower.includes('verilog')) {
-    const behind = state.subjects.reduce((lowest, s) =>
-      s.loggedHoursThisWeek / s.targetHoursPerWeek < lowest.loggedHoursThisWeek / lowest.targetHoursPerWeek ? s : lowest
-    );
-    return {
-      reply: `Right now, ${behind.name} (${behind.code}) is furthest below its weekly target (${behind.loggedHoursThisWeek}h of ${behind.targetHoursPerWeek}h). Would you like to schedule a 45-minute revision block for one of its topics needing review? I'll wait for your confirmation before changing your plan.`,
-      contextUsed,
-    };
+    const behind = brain.weakestSubject;
+    if (behind) {
+      const peakNote = brain.peakFocusWindow ? ` Your peak focus window is ${brain.peakFocusWindow}.` : '';
+      return {
+        reply: `Right now, ${behind.name} (${behind.code}) is furthest below its weekly target (${behind.logged}h of ${behind.target}h, ${behind.pct}%).${peakNote} Would you like to schedule a 45-minute revision block? I'll wait for your confirmation before changing your plan.`,
+        contextUsed,
+      };
+    }
   }
 
   return {
-    reply: `I'm with you. Today you've completed ${pulse.completedActivities} of ${pulse.totalActivities} logged blocks${pulse.energyScore ? ` with energy at ${pulse.energyScore}/10` : ''}. We can adjust your timeline, start a calm study block, or just talk through what's on your mind — what feels most helpful next?`,
+    reply: `I'm running locally on your device. Today you've completed ${pulse.completedActivities} of ${pulse.totalActivities} logged blocks${pulse.energyScore ? ` with energy at ${pulse.energyScore}/10` : ''}. ${brain.topInsight.title}: ${brain.topInsight.message}`,
     contextUsed,
   };
 }

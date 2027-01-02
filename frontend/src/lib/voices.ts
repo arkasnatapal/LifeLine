@@ -53,6 +53,20 @@ export function getVoiceProfile(id?: string): VoiceProfile {
   return VOICE_PROFILES.find((v) => v.id === id) ?? VOICE_PROFILES[0];
 }
 
+const FEMALE_MARKERS = [
+  'female', 'aria', 'zira', 'hazel', 'samantha', 'karen', 'moira', 'jenny', 'victoria',
+  'susan', 'fiona', 'tessa', 'kyoko', 'haruka', 'nanami', 'lekha', 'swara', 'monica',
+  'paulina', 'amelie', 'julie', 'heera', 'sonia', 'libby', 'michelle', 'ava', 'emma',
+  'allison', 'serena', 'veena', 'google uk english female',
+];
+
+const MALE_MARKERS = [
+  'male', 'david', 'mark', 'daniel', 'rishi', 'oliver', 'george', 'guy', 'alex',
+  'aaron', 'fred', 'tom', 'jorge', 'thomas', 'otoya', 'keita', 'oto', 'madhur',
+  'prabhat', 'ryan', 'christopher', 'eric', 'andrew', 'brian', 'ravi',
+  'google uk english male',
+];
+
 export function pickSpeechVoice(
   profile: VoiceProfile,
   langCode: string,
@@ -63,12 +77,28 @@ export function pickSpeechVoice(
   const sameLang = voices.filter((v) => v.lang.toLowerCase().startsWith(langPrefix));
   const pool = sameLang.length ? sameLang : voices;
 
+  // 1. Exact profile hints first
   for (const hint of profile.hints) {
     const found = pool.find((v) => v.name.toLowerCase().includes(hint));
     if (found) return found;
   }
 
-  // Fallback by list index so the 4 profiles still feel distinct on any OS
+  // 2. Match by gender markers so female never falls back to a male voice (or vice versa)
+  const wantMarkers = profile.gender === 'female' ? FEMALE_MARKERS : MALE_MARKERS;
+  const avoidMarkers = profile.gender === 'female' ? MALE_MARKERS : FEMALE_MARKERS;
+
+  const genderMatches = pool.filter((v) => {
+    const n = v.name.toLowerCase();
+    return wantMarkers.some((m) => n.includes(m)) && !avoidMarkers.some((m) => n.includes(m));
+  });
+  if (genderMatches.length) {
+    const idx = profile.id === 'maya' || profile.id === 'leo' ? 1 : 0;
+    return genderMatches[idx % genderMatches.length];
+  }
+
+  // 3. Avoid obvious opposite-gender voice if possible
+  const neutral = pool.filter((v) => !avoidMarkers.some((m) => v.name.toLowerCase().includes(m)));
+  const finalPool = neutral.length ? neutral : pool;
   const idx = VOICE_PROFILES.findIndex((p) => p.id === profile.id);
-  return pool[idx % pool.length];
+  return finalPool[idx % finalPool.length];
 }

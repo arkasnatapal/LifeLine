@@ -39,6 +39,7 @@ export const INITIAL_DEMO_STATE: LifelineState = {
     voiceOutputEnabled: false,   // Optional by design: OFF by default
     autoSpeakResponses: false,   // OFF by default
     speakNotifications: false,   // OFF by default
+    speakBrainUpdates: false,    // OFF by default
     voiceInputEnabled: true,
     retainRawAudio: false,       // Never retain raw audio unless opted in
     speakingRate: 1.0,

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 import type {
   Activity,
   AiMemory,
@@ -86,6 +86,7 @@ interface LifelineContextValue {
   updateVoice: (patch: Partial<VoicePreferences>) => void;
   speakText: (text: string, opts?: { force?: boolean; voiceId?: string }) => void;
   stopSpeaking: () => void;
+  isSpeaking: boolean;
   resetDemoData: () => void;
   importFullState: (data: LifelineState) => void;
 }
@@ -188,7 +189,31 @@ export function LifelineProvider({ children }: { children: React.ReactNode }) {
     }, 3200);
   }, []);
 
+  const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
+  const speakTimerRef = useRef<number | null>(null);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+
+  // Pre-warm system speech voices so the very first click picks the right gender/profile.
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    const loadVoices = () => {
+      const list = window.speechSynthesis.getVoices();
+      if (list.length) voicesRef.current = list;
+    };
+    loadVoices();
+    window.speechSynthesis.addEventListener('voiceschanged', loadVoices);
+    return () => {
+      window.speechSynthesis.removeEventListener('voiceschanged', loadVoices);
+      if (speakTimerRef.current !== null) window.clearTimeout(speakTimerRef.current);
+    };
+  }, []);
+
   const stopSpeaking = useCallback(() => {
+    if (speakTimerRef.current !== null) {
+      window.clearTimeout(speakTimerRef.current);
+      speakTimerRef.current = null;
+    }
+    setIsSpeaking(false);
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
@@ -198,16 +223,54 @@ export function LifelineProvider({ children }: { children: React.ReactNode }) {
     (text: string, opts?: { force?: boolean; voiceId?: string }) => {
       if (!opts?.force && !state.voice.voiceOutputEnabled) return;
       if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-      window.speechSynthesis.cancel();
-      const profile = getVoiceProfile(opts?.voiceId ?? state.voice.selectedVoice);
-      const locale = getLocale(state.preferences.language);
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.rate = Math.max(0.6, Math.min(1.8, state.voice.speakingRate * profile.rateMultiplier));
-      utter.pitch = profile.pitch;
-      utter.lang = locale;
-      const match = pickSpeechVoice(profile, locale, window.speechSynthesis.getVoices());
-      if (match) utter.voice = match;
-      window.speechSynthesis.speak(utter);
+
+      const synth = window.speechSynthesis;
+      if (speakTimerRef.current !== null) {
+        window.clearTimeout(speakTimerRef.current);
+        speakTimerRef.current = null;
+      }
+
+      const wasBusy = synth.speaking || synth.pending;
+      synth.cancel();
+
+      const runSpeak = () => {
+        const available = synth.getVoices();
+        const voices = available.length ? available : voicesRef.current;
+        if (available.length) voicesRef.current = available;
+
+        const profile = getVoiceProfile(opts?.voiceId ?? state.voice.selectedVoice);
+        const locale = getLocale(state.preferences.language);
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.rate = Math.max(0.6, Math.min(1.8, state.voice.speakingRate * profile.rateMultiplier));
+        utter.pitch = profile.pitch;
+        utter.lang = locale;
+        const match = pickSpeechVoice(profile, locale, voices);
+        if (match) {
+          utter.voice = match;
+          utter.lang = match.lang || locale;
+        }
+        utter.onstart = () => setIsSpeaking(true);
+        utter.onend = () => setIsSpeaking(false);
+        utter.onerror = () => setIsSpeaking(false);
+        synth.speak(utter);
+      };
+
+      const hasVoicesNow = synth.getVoices().length > 0 || voicesRef.current.length > 0;
+      if (!hasVoicesNow) {
+        let done = false;
+        const once = () => {
+          if (done) return;
+          done = true;
+          synth.removeEventListener('voiceschanged', once);
+          runSpeak();
+        };
+        synth.addEventListener('voiceschanged', once);
+        speakTimerRef.current = window.setTimeout(once, 250);
+        return;
+      }
+
+      // Brief delay after cancel() prevents Chromium from reusing the previous voice.
+      speakTimerRef.current = window.setTimeout(runSpeak, wasBusy ? 35 : 0);
     },
     [state.voice, state.preferences.language]
   );
@@ -685,6 +748,7 @@ export function LifelineProvider({ children }: { children: React.ReactNode }) {
         updateVoice,
         speakText,
         stopSpeaking,
+        isSpeaking,
         resetDemoData,
         importFullState,
       }}
