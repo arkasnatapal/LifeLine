@@ -97,26 +97,141 @@ export function buildLocalAiReply(userInput: string, state: LifelineState): { re
       ? `Based on your recent sleep, study, workout, and downtime, your energy looks like around ${brain.predictedEnergy}/10 and mood around ${brain.predictedMood}/10.`
       : '';
 
+  // Project knowledge base — prominent, structured pro answers
+  if (/^(hi|hello|hey|yo|good morning|good afternoon|good evening)\b/.test(lower.trim())) {
+    return {
+      reply:
+        `**Hey ${state.preferences.displayName}!** Ready to help you stay sharp and balanced.\n\n` +
+        `- **Ask about your day:** energy, sleep, study load, or progress\n` +
+        `- **Get a quick plan:** break down tonight or pick your top priority\n` +
+        `- **Explore LIFELINE:** themes, voices, privacy, offline AI, or plans\n\n` +
+        `What's on your mind right now?`,
+      contextUsed,
+    };
+  }
+
+  if (lower.includes('what is lifeline') || lower.includes('about lifeline') || lower.includes('who are you') || lower.includes('what can you do') || lower.includes('help')) {
+    return {
+      reply:
+        `**LIFELINE is your private, local-first personal operating system.**\n\n` +
+        `- **All your life in one place:** Timeline, Academics, Fitness, Nutrition, Health, Journal, Relationships & Goals\n` +
+        `- **Learns privately on-device:** Spots your best focus hours, sleep/energy links, and routine shifts without cloud AI\n` +
+        `- **Two companion modes:** Full **Chat** and hands-free **Voice** right here\n` +
+        `- **Full customization:** Dark/Light themes, 6 color palettes, layouts, voices & floating AI orb\n\n` +
+        `Want a quick walkthrough of your week or a tip on where to start?`,
+      contextUsed,
+    };
+  }
+
+  if (lower.includes('privac') || lower.includes('secure') || lower.includes('cloud') || lower.includes('safe') || lower.includes('data')) {
+    return {
+      reply:
+        `**Your data belongs strictly to you — local-first by default.**\n\n` +
+        `- **Stored on your device:** Logs, memories, and learned weights stay inside your browser (IndexedDB)\n` +
+        `- **Private scopes:** Journal & Relationships stay excluded from AI unless you opt in\n` +
+        `- **Full control:** Inspect, confirm, delete, or export a JSON backup anytime in **Settings → Data & Session**\n\n` +
+        `You can adjust per-area AI permissions under **Settings → Privacy & Security**.`,
+      contextUsed,
+    };
+  }
+
+  if (lower.includes('theme') || lower.includes('color') || lower.includes('dark') || lower.includes('light') || lower.includes('layout') || lower.includes('personaliz') || lower.includes('orb') || lower.includes('buddy') || lower.includes('background')) {
+    return {
+      reply:
+        `**Customize every visual detail in Settings → Personalization.**\n\n` +
+        `- **Themes & Palettes:** Dark/Light mode + 6 dynamic accent palettes\n` +
+        `- **Layouts:** Classic Sidebar, Compact Rail, Dock, or Top Bar\n` +
+        `- **Atmosphere:** 7 backgrounds, card surfaces, corner geometry, blur & fonts\n` +
+        `- **Floating AI Orb:** 5 animated styles (including **Buddy**), corner placement, size & connected popup animations`,
+      contextUsed,
+    };
+  }
+
+  if (lower.includes('voice') || lower.includes('speak') || lower.includes('audio') || lower.includes('sound') || lower.includes('talk')) {
+    return {
+      reply:
+        `**LIFELINE supports full voice-in and voice-out.**\n\n` +
+        `- **Switch to Voice mode** right in the toolbar above to talk hands-free\n` +
+        `- **4 Voice Profiles:** Aria, Maya, Orion & Leo with adjustable speed in **Settings → Voice**\n` +
+        `- **Live Brain Pulse Voice:** Toggle *Speak Live Life Updates* so the Buddy talks to you when updates arrive`,
+      contextUsed,
+    };
+  }
+
+  if (lower.includes('language') || lower.includes('translate') || lower.includes('hindi') || lower.includes('spanish') || lower.includes('french') || lower.includes('japanese')) {
+    return {
+      reply:
+        `**Change the entire app language anytime in Settings → General → Language.**\n\n` +
+        `- Supports **English, Hindi, Spanish, French, and Japanese**\n` +
+        `- Updates menus, buttons, cards, and greetings dynamically — and restores exact English when switched back`,
+      contextUsed,
+    };
+  }
+
+  if (lower.includes('webllm') || lower.includes('ollama') || lower.includes('offline') || lower.includes('browser ai') || lower.includes('engine')) {
+    return {
+      reply:
+        `**Choose your AI engine in Settings → Targets & AI:**\n\n` +
+        `- **Local Brain (Default):** Instant, offline, 0 MB download, grounded in your real logs\n` +
+        `- **Browser AI (WebLLM):** Real GPU chat model inside Chrome/Edge — no Ollama install required\n` +
+        `- **Self-Hosted (Ollama · Pro):** Connect your own server URL with automatic Local Brain fallback`,
+      contextUsed,
+    };
+  }
+
+  if (/\b(pro|premium|price|pricing|plan|plans|subscription|free)\b/.test(lower)) {
+    return {
+      reply:
+        `**LIFELINE keeps core tracking & local AI free forever.**\n\n` +
+        `- **Free ($0):** Unlimited tracking, Local Brain insights, memory vault, JSON backups, themes & **Llama 3.2 1B** offline AI\n` +
+        `- **Pro ($6/mo or $49/yr):** Custom **Ollama** server URL, larger offline models (**Qwen 2.5 1.5B**, **SmolLM2 1.7B**), encrypted multi-device sync, 90-day exports & full voice/orb extras\n\n` +
+        `Compare or preview plans in **Settings → Data & Session**.`,
+      contextUsed,
+    };
+  }
+
+  if (lower.includes('track') || lower.includes('log') || lower.includes('how to use') || lower.includes('feature') || lower.includes('page')) {
+    return {
+      reply:
+        `**Quickest way to run your day with LIFELINE:**\n\n` +
+        `- Tap **Log Something** (or press **Ctrl/Cmd + K**) to add activities, meals, water, mood, or tasks in seconds\n` +
+        `- Open **Overview** for today's Pulse & live Brain updates\n` +
+        `- Check **Intelligence** to see your best focus hours, patterns, and what LIFELINE remembers`,
+      contextUsed,
+    };
+  }
+
   if (lower.includes('gam') || lower.includes('wast') || lower.includes('distract')) {
     const corr = brain.correlations.find((c) => c.key === 'gaming_study');
-    const corrNote = corr && Math.abs(corr.r) >= 0.25 ? ` ${corr.summary}` : '';
-    const peakNote = brain.peakFocusWindow ? ` You usually do your best focus around ${brain.peakFocusWindow}.` : '';
+    const corrNote = corr && Math.abs(corr.r) >= 0.25 ? `- **Pattern noticed:** ${corr.summary}\n` : '';
+    const peakNote = brain.peakFocusWindow ? `- **Best focus slot:** Protect **${brain.peakFocusWindow}** for your hardest work\n` : '';
     return {
-      reply: `That's completely okay. Let's look at what happened rather than judging the day.${corrNote}${peakNote} Would you like to keep just one easy 30-minute block and move the rest to tomorrow?`,
+      reply:
+        `**No guilt — let's salvage tonight cleanly.**\n\n` +
+        `${corrNote}${peakNote}` +
+        `- **Pick one small win:** Do a single focused **25–30 minute** block on your top priority\n` +
+        `- **Reschedule the rest:** Move non-essential tasks to tomorrow so you still finish the day calmly\n\n` +
+        `Want to pick one task to knock out right now?`,
       contextUsed,
     };
   }
 
   if (lower.includes('unmotivat') || lower.includes('tired') || lower.includes('burn') || lower.includes('stress')) {
     const sleepNote = pulse.sleepMinutes
-      ? `You logged ${(pulse.sleepMinutes / 60).toFixed(1)} hours of sleep.`
-      : 'There is no sleep entry logged yet today.';
+      ? `You logged **${(pulse.sleepMinutes / 60).toFixed(1)}h of sleep**.`
+      : 'No sleep entry is logged yet today.';
     const tiredNote =
       brain.burnoutRisk >= 45
-        ? ' Your recent week looks a bit draining, so going lighter makes sense.'
+        ? '- **Recovery check:** Your recent week looks draining — scaling back is the smart move\n'
         : '';
     return {
-      reply: `Some days are heavier than others, and you don't need to fix everything at once. ${sleepNote}${tiredNote} ${forecastLine} What's one tiny 15-minute step — or a glass of water and a short walk — that would feel lighter right now?`,
+      reply:
+        `**Low-energy days happen — shrink the target, don't force it.**\n\n` +
+        `- **Today's signal:** ${sleepNote}\n` +
+        `${tiredNote}` +
+        `${forecastLine ? `- **Outlook:** ${forecastLine}\n` : ''}` +
+        `- **Reset in 5 minutes:** Drink a glass of water, stretch, and choose one tiny **15-minute** step\n\n` +
+        `What feels easiest to start with right now?`,
       contextUsed,
     };
   }
@@ -131,15 +246,20 @@ export function buildLocalAiReply(userInput: string, state: LifelineState): { re
     const missingNutrition = state.weeklyTrends.filter((d) => d.calories === null).length;
     const missingNote =
       missingNutrition > 0
-        ? ` Note: ${missingNutrition} day(s) of nutrition data are missing, excluded rather than treated as zero.`
+        ? `- **Data gap:** ${missingNutrition} day(s) of nutrition data are missing, excluded rather than treated as zero.\n`
         : '';
     const topCorr = brain.correlations[0];
-    const corrNote = topCorr && Math.abs(topCorr.r) >= 0.25 ? ` Pattern we noticed: ${topCorr.summary}` : '';
+    const corrNote = topCorr && Math.abs(topCorr.r) >= 0.25 ? `- **Key pattern:** ${topCorr.summary}\n` : '';
     const subjectNote = brain.weakestSubject
-      ? ` ${brain.weakestSubject.name} is at ${brain.weakestSubject.pct}% of its weekly goal.`
+      ? `- **Needs attention:** **${brain.weakestSubject.name}** (${brain.weakestSubject.pct}% of weekly goal)\n`
       : '';
     return {
-      reply: `Here's your week from your own logs: ${totalStudy}h of study and ${avgSleep}h average sleep across ${validSleepDays.length} recorded nights.${missingNote}${corrNote}${subjectNote} ${forecastLine}`,
+      reply:
+        `**Weekly snapshot from your real logs:**\n\n` +
+        `- **Study logged:** ${totalStudy} hrs\n` +
+        `- **Average sleep:** ${avgSleep} hrs across ${validSleepDays.length} recorded night(s)\n` +
+        `${missingNote}${corrNote}${subjectNote}` +
+        `${forecastLine ? `\n${forecastLine}` : ''}`,
       contextUsed,
     };
   }
@@ -147,16 +267,26 @@ export function buildLocalAiReply(userInput: string, state: LifelineState): { re
   if (lower.includes('study') || lower.includes('exam') || lower.includes('subject') || lower.includes('verilog')) {
     const behind = brain.weakestSubject;
     if (behind) {
-      const peakNote = brain.peakFocusWindow ? ` Your peak focus window is ${brain.peakFocusWindow}.` : '';
+      const peakNote = brain.peakFocusWindow ? `- **Best time:** Schedule it around **${brain.peakFocusWindow}**\n` : '';
       return {
-        reply: `Right now, ${behind.name} (${behind.code}) is furthest below its weekly target (${behind.logged}h of ${behind.target}h, ${behind.pct}%).${peakNote} Would you like to schedule a 45-minute revision block? I'll wait for your confirmation before changing your plan.`,
+        reply:
+          `**Top study priority: ${behind.name} (${behind.code})**\n\n` +
+          `- **Progress:** ${behind.logged}h of ${behind.target}h (**${behind.pct}%** of weekly goal)\n` +
+          `${peakNote}` +
+          `- **Next move:** A single **45-minute** focused revision block closes a big chunk of the gap\n\n` +
+          `Want me to wait while you log it?`,
         contextUsed,
       };
     }
   }
 
   return {
-    reply: `I'm running locally on your device. Today you've completed ${pulse.completedActivities} of ${pulse.totalActivities} logged blocks${pulse.energyScore ? ` with energy at ${pulse.energyScore}/10` : ''}. ${brain.topInsight.title}: ${brain.topInsight.message}`,
+    reply:
+      `**Here's where things stand right now:**\n\n` +
+      `- **Blocks done:** ${pulse.completedActivities} of ${pulse.totalActivities}` +
+      `${pulse.energyScore ? ` · Energy **${pulse.energyScore}/10**` : ''}\n` +
+      `- **Top focus tip:** **${brain.topInsight.title}** — ${brain.topInsight.message}\n\n` +
+      `Ask me to plan tonight, review your week, or explain any LIFELINE feature.`,
     contextUsed,
   };
 }
